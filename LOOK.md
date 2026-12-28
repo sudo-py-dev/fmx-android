@@ -1,57 +1,109 @@
 # LOOK
 
-Step 2 of the `android-app` skill, for the owner to choose from. The pictures are
-`/downloads/fmx-look/*.png`: `icon-1`, `icon-2`, `icon-3`, and for each look a
-`look-<letter>-home` and a `look-<letter>-working` screen.
+The owner's answer to the look question: **"As my fmx app look"**. Not one of the
+three drawn options: the Android app wears the desktop FMX's own icon and theme,
+adapted to a phone. Everything below is read from the desktop source, not copied
+by eye, and every value names where it comes from.
 
-Nothing here is built yet. Task 11 starts after the owner picks one icon and one look.
+Sources, desktop FMX at `ea90faa` (github.com/sudo-py-dev/fmx):
 
-## The three icons
+- `src/theme.rs`: the palette (`LIGHT`, `DARK`), the type sizes, radii, spacing and motion.
+- `src/art.rs`: the tool and category colours (`hue`) and glyphs (`glyph`).
+- `xtask/src/icons.rs` and `packaging/icons/fmx-*.png`: the app icon.
+- `assets/screenshot.png`, `assets/screenshot-dark.png`, `assets/screenshot-editor.png`: how the desktop looks today.
+- `assets/fonts/Phosphor-Fill.ttf` and `Phosphor.ttf`: the icon font, MIT.
 
-| | Idea | What it says |
+The phone screens drawn from this are `/downloads/fmx-look2/phone-home-light.png`,
+`phone-working-light.png`, `phone-home-dark.png` and `phone-working-dark.png`. They
+are shown to the owner before Task 11 builds them.
+
+## The icon
+
+The desktop icon itself, unchanged: a blue `#3B82F6` rounded square, 6% padding
+inside its square, corner radius 24% of the side, a white Phosphor "film slate"
+glyph at 58% of the em, and a 22/255 white highlight over the top half.
+
+For Android the same construction becomes an adaptive icon: the background layer
+is `#3B82F6`, the foreground is the white glyph inside the 66 dp safe circle, so
+the launcher's own mask (circle, squircle, rounded square) never cuts it. The
+drawn PNGs in `packaging/icons/` are used as the legacy `mipmap` fallback.
+
+## Colours
+
+Light and dark are the desktop's own two palettes, not new ones.
+
+| Token | Light | Dark |
 |---|---|---|
-| **1** | A blue gradient squircle, two arrows turning around a white play button | the file goes round and comes out as something else. Closest to the FMX and SignalMap icons he already has |
-| **2** | Near-black squircle, four white bars that thin out, a blue arrow pushing the last one out | a list of tracks becoming one file |
-| **3** | Near-black squircle, a white circle and a blue rounded square overlapping, a white triangle in the middle | three kinds of file, one app |
+| `accent` | `#3584E4` | `#3584E4` |
+| `accentHover` / `accentPressed` | `#4992E9` / `#2A70C7` | `#4992E9` / `#2A70C7` |
+| `onAccent` | `#FFFFFF` | `#FFFFFF` |
+| `panel` (screen background) | `#FAFAFB` | `#222226` |
+| `surface` (cards) | `#FFFFFF` | `#36363A` |
+| `sidebar` | `#EBEBED` | `#2E2E32` |
+| `sunken` (track, fields) | `#F0F0F2` | `#1D1D20` |
+| `control` (secondary button) | `#E6E6E8` | `#3E3E42` |
+| `controlHover` / `controlPressed` | `#DCDCDE` / `#C8C8CB` | `#4A4A4E` / `#5E5E62` |
+| `border` | `#DEDEE0` | `#444448` |
+| `text` | `#2E2E32` | `#FFFFFF` |
+| `textWeak` | `#606065` | `#ACACB0` |
+| `success` / `warning` / `danger` | `#1B8553` / `#9C6E03` / `#C01C28` | `#57E389` / `#F8E45C` / `#FF7B63` |
 
-The recommendation is **1**: it keeps the brand style of his other apps (blue gradient, one white shape), and it still reads at 48 dp.
+Tool colours, from `art.rs`: blue `#3B82F6`, indigo `#6366F1`, violet `#8B5CF6`,
+pink `#EC4899`, rose `#F43F5E`, red `#EF4444`, orange `#F97316`, amber `#F59E0B`,
+green `#22C55E`, emerald `#10B981`, teal `#14B8A6`, cyan `#06B6D4`, sky `#0EA5E9`,
+slate `#64748B`. A tool keeps its desktop colour: MP4 blue, MP3 pink, Smaller teal,
+MKV violet, MOV slate, AVI orange.
 
-## The three looks
+## Type
 
-| | Name | Light | Dark | Type | Own thing |
-|---|---|---|---|---|---|
-| **A** | **Paper** | `#F7F8FB` background, `#FFFFFF` cards, ink `#141821`, sub `#6E7684` | inverts to `#0C0E14` with `#181C26` cards | DejaVu Sans Bold headings, 24 dp body | the flattest and quietest: one filled button, one outlined, cards with no shadow |
-| **B** | **Ink** | `#0C0E14` first: this look is dark-first, the light version is the exception | `#0C0E14` background, `#F5F7FC` ink, accent `#78BEFF` | bold, tight corners (6 to 10 dp) | square corners and one accent colour used only where a hand goes |
-| **C** | **Glass** | gradient `#181E38` to `#0A0C18` behind everything | same, darker | light type, wide letter spacing | cards that sit on the gradient, the accent `#8CC8FF` for the moving part only |
+The desktop's sizes, in sp, on the phone's own Roboto instead of the desktop's
+Ubuntu: heading 21, body 15, button 15, small 12, mono 13.5. No weight heavier
+than medium; the desktop uses one regular weight throughout and separates
+things by size and colour, not by bold.
 
-The recommendation is **A** for daylight use with **B** as the dark theme, because the app is used in a hurry on a phone in the street; C is the prettiest but the gradient costs contrast on a sunny screen.
+## Shapes and spacing
+
+- Corner radius: 6 for buttons, fields and rows; 12 for cards and lists; 14 for
+  sheets and dialogs.
+- Button height 48 (the desktop's 32 is a mouse size; 48 is the finger size the
+  plan asks for, and every control is at least 48 dp).
+- Spacing 8 inside a group, 12 between groups, 20 at the screen edges.
+- A tool tile is a rounded square with radius 24% of its side, white glyph at
+  58% of it: the same recipe as the app icon, at 40 dp in a list row and 32 dp
+  in a small row.
+- Cards are `surface` with a 1 px `border`, no shadow: flat, as in Adwaita.
+- The one filled accent button on a screen is the main action; everything else
+  is `control` or plain text in the accent colour.
+
+## Motion
+
+Hover and press 200 ms, a value such as progress 350 ms, a page fading in 300 ms,
+a tool page sliding 200 ms. Reduce-motion (Android's "remove animations") sets
+all of them to zero, as the desktop does.
 
 ## The conversion view
 
-In every look the same thing happens, in three frames:
+The desktop's queue row, made big for a phone: the tool's coloured tile, the file
+name, the tool and its setting, a progress bar on `sunken` with an `accent` fill,
+the percent at 21 sp, the time left in `textWeak`, and the size before and after
+under it. `progress` alone drives it; `null` shows "Working" and no number. The
+bar is its own pale track so it can never be mistaken for the filled part.
 
-1. the source name and its format at the top of a panel, the percent large under it
-2. the bar fills to the true progress; the size line under the panel counts down from the old size to the new one
-3. at the end the panel shows the new format, the real new size, and **Share** takes the place of **Stop**
+## The six screens
 
-With Android's "Remove animations" on it is frame 2 only, without motion.
+1. **Home**: the icon and `fmx` at the top with the gear, one line under it saying
+   what the app does, the filled **Pick files** button, then **Recent** as cards
+   with a Share action, and the queue bar at the bottom exactly as the desktop
+   footer has it ("Queue 0 of 0 done").
+2. **Choose**: the files, then the tool groups as cards of coloured tiles, the
+   way the desktop's Video page is a grid of tiles.
+3. **Options**: rows, **More** for the rest, the main button at the bottom.
+4. **Working**: as drawn above.
+5. **Done**: size before and after, **Share**, **Open**, **Convert more**.
+6. **Settings**: the list, each row a `surface` card with the icon in `textWeak`.
 
-## Settings
+## Not taken from the desktop
 
-Rows, in this order, exactly as `screens.md` asks:
-
-- Language (English, Español, Français, Deutsch, Русский, עברית, العربية)
-- Theme (System, Light, Dark)
-- Folder for results (the usual place, or a folder he picks)
-- Debug log (off), Share the log
-- FFmpeg version, yt-dlp version
-- Licenses, Privacy, Source code
-- About FMX, version
-
-## What the owner answers
-
-1. Which icon: 1, 2 or 3.
-2. Which look: A, B or C.
-3. Is the Settings list right, or is something missing.
-
-The answers go here, and Task 11 builds only them.
+The desktop's sidebar, its window chrome and its 3-column grid: a phone has no
+room for them. The desktop's star favourites and the bottom hint line stay out
+until the plan asks for them.
