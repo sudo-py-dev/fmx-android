@@ -44,7 +44,9 @@ sealed interface JobError {
     data object EmptyFile : JobError
 
     @Serializable
-    data object BadFile : JobError
+    data class BadFile(
+        val reason: String = "",
+    ) : JobError
 
     @Serializable
     data class Plan(

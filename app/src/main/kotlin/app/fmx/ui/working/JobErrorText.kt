@@ -11,7 +11,12 @@ fun JobError.text(): String =
         is JobError.NoSpace -> "Not enough room: ${megabytes(missing)} more is needed."
         JobError.FileGone -> "The file is gone. It was moved or deleted before FMX could read it."
         JobError.EmptyFile -> "The file is empty."
-        JobError.BadFile -> "FMX could not read this file: it is damaged, or not the kind of file it says it is."
+        is JobError.BadFile ->
+            if (reason.isBlank()) {
+                "FMX could not read this file: it is damaged, or not the kind of file it says it is."
+            } else {
+                "FMX could not read this file. $reason"
+            }
         is JobError.Plan -> "FMX cannot do this to this file: $error."
         JobError.TooBigForMemory -> "This file is too big to do in memory. Try a smaller one, or Smaller."
         is JobError.ToolFailed -> "FFmpeg stopped: ${firstLine(log)}"
@@ -28,6 +33,7 @@ fun JobError.text(): String =
 fun JobError.details(): String =
     when (this) {
         is JobError.ToolFailed -> log
+        is JobError.BadFile -> reason.ifBlank { text() }
         is JobError.Unknown -> log
         else -> text()
     }

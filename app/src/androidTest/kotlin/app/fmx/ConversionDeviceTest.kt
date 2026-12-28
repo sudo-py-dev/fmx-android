@@ -34,7 +34,8 @@ class ConversionDeviceTest {
     fun aRealFileGoesAllTheWayThrough() =
         runBlocking {
             val app = context as app.fmx.work.FmxApp
-            app.programs.prepare()
+            // No prepare() here on purpose: the job itself has to do it, the way
+            // a phone does when nobody opened the Lab first.
             val work = File(context.cacheDir, "e2e").apply { mkdirs() }
             val runner = ProcessRunner(work, Dispatchers.IO, kill = {})
             val source = File(work, "in.mp4")

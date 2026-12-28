@@ -92,7 +92,13 @@ class Probe(
     private val runner: ProcessRunner,
     private val programs: Programs,
 ) {
+    /** Why the last file could not be read: the program's own words. */
+    @Volatile
+    var lastReason: String = ""
+        private set
+
     suspend fun inspect(file: File): MediaInfo? {
+        lastReason = ""
         val lines = mutableListOf<String>()
         val result =
             withTimeoutOrNull(10_000) {
@@ -114,8 +120,13 @@ class Probe(
                     programs.environment,
                 ) { lines.add(it) }
             } ?: return null
-        if (result.exitCode != 0) return null
-        return parseProbe(lines.joinToString("\n"))
+        if (result.exitCode != 0) {
+            lastReason = "ffprobe exit ${result.exitCode}: ${result.errorTail.takeLast(400)}".trim()
+            return null
+        }
+        val info = parseProbe(lines.joinToString("\n"))
+        if (info == null) lastReason = "ffprobe said nothing usable: ${lines.joinToString(" ").takeLast(300)}"
+        return info
     }
 }
 

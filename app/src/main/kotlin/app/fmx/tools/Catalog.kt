@@ -82,7 +82,7 @@ object Catalog {
             is Tool.ToImage -> setOf(FileKind.Picture, FileKind.Video)
             is Tool.ToAudio -> setOf(FileKind.Video, FileKind.Audio)
             is Tool.ToDevice -> setOf(FileKind.Video)
-            Tool.Simple.Mux, Tool.Simple.VideoMix, Tool.Simple.AddSubtitles -> setOf(FileKind.Video)
+            Tool.Simple.Mux, Tool.Simple.VideoMix, Tool.Simple.AddSubtitles, Tool.Simple.Compress -> setOf(FileKind.Video)
             Tool.Simple.JoinAudio, Tool.Simple.AudioMix -> setOf(FileKind.Audio)
             Tool.Simple.WaveformVideo -> setOf(FileKind.Audio)
             Tool.Simple.ExtractSubtitles, Tool.Simple.ExtractFrames -> setOf(FileKind.Video)

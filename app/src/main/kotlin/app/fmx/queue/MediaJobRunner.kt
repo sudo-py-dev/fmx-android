@@ -47,6 +47,9 @@ class MediaJobRunner(
         work: File,
         onState: (JobState) -> Unit,
     ): JobState {
+        // FFmpeg, FFprobe and yt-dlp are unpacked and their libraries put on the
+        // path here: the screens never do it, and without it nothing starts.
+        programs.prepare()
         onState(JobState.Copying(null))
         val files = mutableListOf<File>()
         spec.sources.forEach { source ->
@@ -63,7 +66,7 @@ class MediaJobRunner(
         val probe = Probe(processRunner, programs)
         val inputs = mutableListOf<Input>()
         for (file in files) {
-            val info = probe.inspect(file) ?: return JobState.Failed(JobError.BadFile)
+            val info = probe.inspect(file) ?: return JobState.Failed(JobError.BadFile(probe.lastReason))
             inputs.add(Input(file.path, info))
         }
 
