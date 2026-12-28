@@ -27,7 +27,8 @@ class HomeDeviceTest {
         runBlocking {
             val app = context as app.fmx.work.FmxApp
             app.programs.prepare()
-            val runner = ProcessRunner(File(context.cacheDir, "probe"), kotlinx.coroutines.Dispatchers.IO, kill = {})
+            val work = File(context.cacheDir, "probe").apply { mkdirs() }
+            val runner = ProcessRunner(work, kotlinx.coroutines.Dispatchers.IO, kill = {})
             val result = runner.run(listOf(app.programs.ffmpeg.path, "-version"), app.programs.environment) {}
             assertEquals("ffmpeg did not start: ${result.errorTail}", 0, result.exitCode)
         }
