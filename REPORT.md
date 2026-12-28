@@ -17,6 +17,9 @@ The plan is `docs/plan.md`. A task is done when `./check.sh` prints `ALL GOOD`.
 
 ## Open
 
+- **Task 11 waits for the owner.** The owner's answer to the look was "As my fmx app look", so the app wears the desktop FMX's own icon and palette (`LOOK.md`). The phone pictures are drawn and sent, and he has not said yes to them yet. AGENTS.md rule 5 allows going on with tasks that do not need it, so Task 14 is next; Tasks 12, 13 and 15-24 use the theme and kit Task 11 makes, so they wait for it.
+- **The Home the pictures show is a change to the plan.** Task 12 Step 2 gives Home Pick files, Paste link and recent results, and puts the tool groups on the Choose screen (Step 4). The pictures show the desktop's category row and tool grid on Home as a shortcut, which the owner asked for. The owner's yes settles it; until then the plan's version is what gets built.
+
 - Nothing yet.
 
 ## Only a phone can show

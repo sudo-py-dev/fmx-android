@@ -92,9 +92,10 @@ bar is its own pale track so it can never be mistaken for the filled part.
 ## The six screens
 
 1. **Home**: the icon and `fmx` at the top with the gear, one line under it saying
-   what the app does, the filled **Pick files** button, then **Recent** as cards
-   with a Share action, and the queue bar at the bottom exactly as the desktop
-   footer has it ("Queue 0 of 0 done").
+   what the app does, **Pick files** (filled) and **Paste link** (quiet) side by
+   side, the category row with the desktop's counts, the tool tiles two across in
+   the desktop's coloured squares, and **Recent** as one compact card with Share.
+   No queue bar: that belongs to the Working screen, where there is work.
 2. **Choose**: the files, then the tool groups as cards of coloured tiles, the
    way the desktop's Video page is a grid of tiles.
 3. **Options**: rows, **More** for the rest, the main button at the bottom.
