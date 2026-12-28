@@ -20,6 +20,9 @@ The plan is `docs/plan.md`. A task is done when `./check.sh` prints `ALL GOOD`.
 
 ## Open
 
+- **Pictures are not offered at all yet.** The desktop converts images with its own Rust image code, not with FFmpeg, so the picture recipe has to be written in Kotlin (BitmapFactory, EXIF turn, Bitmap.compress). Until it exists, `Catalog` offers no picture tool and the Choose screen says so, because a tool that can only fail is worse than none. That is Task 17.
+- **Back navigation is added but its test is red.** `ScreensDeviceTest` reports the activity destroyed after a system back from an inner screen. The app registers a `BackHandler` and the manifest has `enableOnBackInvokedCallback`, so the next thing to look at is whether the platform callback is reaching Compose on API 34. Not to be claimed as working until that test is green.
+
 - **Every file failed to read on a real phone, and the cause was found in the code**: `Programs.prepare()` (which starts the FFmpeg package and unpacks its libraries) was called only from the debug Lab, never by the app itself. So on a phone nothing was unpacked and FFprobe could not start, which the app reported as "could not read this file" for every kind of file. `MediaJobRunner` now prepares the programs before it copies anything, `JobError.BadFile` carries FFprobe's own exit code and last words, and the failed card shows them. The reason this was invisible in CI is that `ConversionDeviceTest` called `prepare()` itself; it no longer does, and `InputsDeviceTest` adds a real JPG and a video read through a `content://` gallery address.
 - **Smaller is offered for video only**, as on the desktop: a photo went through the video compressor and could only fail. Photos now get the picture tools.
 

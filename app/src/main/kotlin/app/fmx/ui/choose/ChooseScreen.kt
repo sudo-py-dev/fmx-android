@@ -54,6 +54,9 @@ fun ChooseScreen(
                 Text(text = sizeText(file.size), color = p.textWeak, fontSize = Type.small)
             }
         }
+        if (groups.isEmpty() && joins.isEmpty()) {
+            Text(text = stringResource(R.string.nothing_for_pictures), color = p.textWeak, fontSize = Type.small)
+        }
         groups.forEach { group ->
             Text(text = stringResource(group.title), color = p.textWeak, fontSize = Type.small)
             group.tools.forEach { tool -> ToolRow(tool = tool, onClick = { onTool(tool) }) }

@@ -63,9 +63,8 @@ object Catalog {
                 Tool.ToAudio(AudioFormat.Wav),
                 Tool.ToAudio(AudioFormat.Flac),
                 Tool.ToAudio(AudioFormat.M4r),
-                Tool.ToImage(ImageFormat.Jpeg),
-                Tool.ToImage(ImageFormat.Png),
-                Tool.ToImage(ImageFormat.Webp),
+                // Pictures are Task 17: their recipe is written in Kotlin, not in
+                // FFmpeg, and until it exists a photo must not be offered a tool.
             )
 
     /** How many files a tool needs before it can be offered at all. */
@@ -79,7 +78,7 @@ object Catalog {
     fun takes(tool: Tool): Set<FileKind> =
         when (tool) {
             is Tool.ToVideo -> setOf(FileKind.Video)
-            is Tool.ToImage -> setOf(FileKind.Picture, FileKind.Video)
+            is Tool.ToImage -> emptySet()
             is Tool.ToAudio -> setOf(FileKind.Video, FileKind.Audio)
             is Tool.ToDevice -> setOf(FileKind.Video)
             Tool.Simple.Mux, Tool.Simple.VideoMix, Tool.Simple.AddSubtitles, Tool.Simple.Compress -> setOf(FileKind.Video)

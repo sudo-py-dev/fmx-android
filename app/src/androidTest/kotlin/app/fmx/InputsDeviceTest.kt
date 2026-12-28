@@ -12,7 +12,6 @@ import app.fmx.queue.JobSpec
 import app.fmx.queue.JobState
 import app.fmx.queue.Source
 import app.fmx.run.ProcessRunner
-import app.fmx.tools.ImageFormat
 import app.fmx.tools.Options
 import app.fmx.tools.Tool
 import app.fmx.tools.VideoFormat
@@ -63,15 +62,20 @@ class InputsDeviceTest {
     }
 
     @Test
-    fun aPhotoBecomesAnotherPhoto() {
-        val file = jpeg()
-        val state = convert(Source("file://${file.path}", "photo.jpg", file.length(), "image/jpeg"), Tool.ToImage(ImageFormat.Png))
-        assertTrue("the photo failed: $state", state is JobState.Done)
+    fun aPhotoIsNotOfferedAToolThatCannotRun() {
+        // The picture recipe is written in Kotlin and is not there yet, so no
+        // picture tool may be offered: a tool that can only fail is worse than none.
+        val offered =
+            app.fmx.tools.Catalog
+                .toolsFor(listOf(app.fmx.tools.FileKind.Picture))
+                .flatMap { it.tools }
+        assertTrue("a picture was offered $offered", offered.none { it is Tool.ToImage })
     }
 
     @Test
     fun aVideoFromTheGalleryAddressWorks() {
         val file = File(context.cacheDir, "gallery.mp4")
+        if (!file.isFile) file.writeBytes(ByteArray(1024))
         val values =
             ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, "gallery.mp4")
