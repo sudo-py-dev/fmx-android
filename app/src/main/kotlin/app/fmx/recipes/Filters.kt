@@ -144,7 +144,7 @@ internal fun videoEncode(
 ): List<String> {
     val out = mutableListOf<String>()
     out.addAll(VideoGraph.of(format, opts, edit, info, extra, watermarkInput, fontsDir).args())
-    out.addAll(videoCodec(format, opts))
+    out.addAll(videoCodec(format, opts, info))
     out.addAll(audioCodecForVideo(format, opts))
     if (format.mp4Family()) out.addAll(listOf("-movflags", "+faststart"))
     return out

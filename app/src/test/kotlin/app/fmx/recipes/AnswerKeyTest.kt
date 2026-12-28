@@ -14,7 +14,7 @@ class AnswerKeyTest {
     private val open: Set<String> =
         Tool.Simple.entries
             .map { it.name }
-            .toSet()
+            .toSet() - setOf("Compress")
 
     private val cases: List<KeyCase> by lazy {
         val text = checkNotNull(javaClass.getResourceAsStream("/answer-key.json")) { "no answer key" }.bufferedReader().readText()

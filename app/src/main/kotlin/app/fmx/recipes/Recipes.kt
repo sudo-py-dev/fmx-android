@@ -50,6 +50,11 @@ fun buildPlan(
         is Tool.ToVideo -> toVideo(tool.format, inputs, output, options, fontsDir)
         is Tool.ToAudio -> toAudio(tool.format, inputs, output, options)
         is Tool.ToDevice -> toDevice(tool.device, withVideo(single(inputs)), output, options)
+        is Tool.Simple ->
+            when (tool) {
+                Tool.Simple.Compress -> compress(withVideo(single(inputs)), output, options)
+                else -> throw PlanException(PlanError.UnsupportedTool)
+            }
         else -> throw PlanException(PlanError.UnsupportedTool)
     }
 

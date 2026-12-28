@@ -3,6 +3,7 @@ package app.fmx.recipes
 import app.fmx.tools.AudioFormat
 import app.fmx.tools.Channels
 import app.fmx.tools.HwAccel
+import app.fmx.tools.MediaInfo
 import app.fmx.tools.Options
 import app.fmx.tools.Quality
 import app.fmx.tools.VideoEncoder
@@ -97,6 +98,7 @@ internal fun hardwareEncoder(
 internal fun videoCodec(
     format: VideoFormat,
     opts: Options,
+    info: MediaInfo? = null,
 ): List<String> {
     val quality = opts.quality
     val settings = opts.video
@@ -106,6 +108,10 @@ internal fun videoCodec(
     fun rateOr(qualityFlags: List<String>): List<String> = if (rate != null) listOf("-b:v", rate) else qualityFlags
 
     val out = mutableListOf<String>()
+    val phone = info?.let { mediaCodecFlags(opts, it, encoder) }
+    if (phone != null) {
+        return phone + if (encoder == VideoEncoder.H265 && format.mp4Family()) listOf("-tag:v", "hvc1") else emptyList()
+    }
     val hardware = hardwareEncoder(encoder, settings.hw)
     if (hardware != null) {
         out.addAll(listOf("-c:v", hardware))
