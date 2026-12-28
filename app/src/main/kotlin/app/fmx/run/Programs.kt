@@ -1,0 +1,73 @@
+package app.fmx.run
+
+import android.content.Context
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * The programs inside the app: FFmpeg, ffprobe, Python, QuickJS and yt-dlp.
+ * They are packed as native libraries, so they are unpacked at install and run
+ * from the app's library folder.
+ */
+class Programs(
+    private val context: Context,
+    private val io: CoroutineDispatcher,
+) {
+    private val once = Mutex()
+    private val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val nativeDir = File(context.applicationInfo.nativeLibraryDir)
+
+    @Volatile
+    private var ready = false
+
+    val ffmpeg = File(nativeDir, "libffmpeg.so")
+    val ffprobe = File(nativeDir, "libffprobe.so")
+    val python = File(nativeDir, "libpython.so")
+    val quickJs = File(nativeDir, "libqjs.so")
+    val ytDlp = File(context.noBackupFilesDir, "youtubedl-android/yt-dlp/yt-dlp")
+
+    val environment: Map<String, String>
+        get() {
+            val packages = File(context.noBackupFilesDir, PACKAGES)
+            val pythonRoot = File(packages, "python/usr")
+            val path = System.getenv("PATH") ?: "/system/bin"
+            return mapOf(
+                "LD_LIBRARY_PATH" to "${File(packages, "python/usr/lib")}:${File(packages, "ffmpeg/usr/lib")}",
+                "PYTHONHOME" to pythonRoot.absolutePath,
+                "HOME" to pythonRoot.absolutePath,
+                "SSL_CERT_FILE" to File(pythonRoot, "etc/tls/cert.pem").absolutePath,
+                "TMPDIR" to context.cacheDir.absolutePath,
+                "PATH" to "$path:${nativeDir.absolutePath}",
+            )
+        }
+
+    suspend fun prepare() {
+        if (ready) return
+        once.withLock {
+            if (ready) return
+            withContext(io) {
+                val version = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+                if (saved.getLong(VERSION, 0L) != version) {
+                    // The package copies its own yt-dlp only when none is there,
+                    // so an app update would keep the old one without this.
+                    ytDlp.parentFile?.deleteRecursively()
+                    saved.edit().putLong(VERSION, version).commit()
+                }
+                YoutubeDL.getInstance().init(context)
+                FFmpeg.getInstance().init(context)
+                ready = true
+            }
+        }
+    }
+
+    private companion object {
+        const val PREFS = "programs"
+        const val VERSION = "versionCode"
+        const val PACKAGES = "youtubedl-android/packages"
+    }
+}
