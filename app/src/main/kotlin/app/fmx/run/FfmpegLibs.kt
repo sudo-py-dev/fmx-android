@@ -28,15 +28,19 @@ class FfmpegLibs(
     @Volatile
     private var found: File? = null
 
-    /** The folder that holds `libavdevice.so.61`, unpacking it first if need be. */
+    /**
+     * The folder that holds `libavdevice.so.61` as a real library. Our own
+     * unpacking comes first: the package's extractor writes the zip's links out
+     * as small text files, which the linker cannot load, and that is exactly
+     * the "library libavdevice.so.61 not found" a phone showed us.
+     */
     suspend fun dir(): File =
         found ?: withContext(io) {
             val ready =
                 holder(ours)
-                    ?: holder(library)?.also { found = it }
                     ?: run {
                         LibUnpack.unpack(packed, ours)
-                        holder(ours)
+                        holder(ours) ?: holder(library)
                     }
             ready?.also { found = it } ?: ours
         }
@@ -45,7 +49,19 @@ class FfmpegLibs(
     private fun holder(where: File): File? {
         if (!where.isDirectory) return null
         val names = where.list()?.toList() ?: return null
-        return where.takeIf { names.any { name -> name.startsWith("libavdevice.so") } }
+        val real =
+            names.any { name ->
+                name.startsWith("libavdevice.so") &&
+                    File(where, name).let { it.length() > LINK_TEXT || isLink(it) }
+            }
+        return where.takeIf { real }
+    }
+
+    private fun isLink(file: File): Boolean = runCatching { Files.isSymbolicLink(file.toPath()) }.getOrDefault(false)
+
+    private companion object {
+        /** A link kept as text is a few dozen bytes; a library is kilobytes. */
+        const val LINK_TEXT = 512L
     }
 }
 
