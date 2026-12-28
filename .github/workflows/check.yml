@@ -17,7 +17,11 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Check
-        run: ./check.sh
+        run: |
+          # The project keeps small heaps for a 2 GB machine; a runner has more.
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g/' gradle.properties
+          sed -i 's/all { it.maxHeapSize = "380m" }/all { it.maxHeapSize = "2g" }/' app/build.gradle.kts
+          ./check.sh
 
   emulator:
     runs-on: ubuntu-latest
@@ -38,4 +42,6 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: ./gradlew connectedGithubDebugAndroidTest
+          script: |
+            sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g/' gradle.properties
+            ./gradlew connectedGithubDebugAndroidTest
