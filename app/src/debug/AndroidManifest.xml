@@ -8,16 +8,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
+        <!-- No icon of its own: the launcher opens the real Home. The Lab is
+             still there for a test, started with adb. -->
         <activity
             android:name=".lab.LabActivity"
-            android:exported="true"
-            android:icon="@android:drawable/sym_def_app_icon"
-            android:label="FMX Lab">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:label="FMX Lab" />
 
         <service
             android:name=".lab.LabService"

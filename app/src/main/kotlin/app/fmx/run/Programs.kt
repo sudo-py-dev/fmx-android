@@ -22,6 +22,10 @@ class Programs(
     private val once = Mutex()
     private val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val nativeDir = File(context.applicationInfo.nativeLibraryDir)
+    private val libs = FfmpegLibs(context, io)
+
+    @Volatile
+    private var ffmpegLibs: File? = null
 
     @Volatile
     private var ready = false
@@ -38,7 +42,15 @@ class Programs(
             val pythonRoot = File(packages, "python/usr")
             val path = System.getenv("PATH") ?: "/system/bin"
             return mapOf(
-                "LD_LIBRARY_PATH" to "${File(packages, "python/usr/lib")}:${File(packages, "ffmpeg/usr/lib")}",
+                // The binary is linked against these: without them the linker
+                // stops it before it starts ("library libavdevice.so.61 not found").
+                "LD_LIBRARY_PATH" to
+                    listOfNotNull(
+                        ffmpegLibs?.absolutePath,
+                        nativeDir.absolutePath,
+                        File(packages, "python/usr/lib").absolutePath,
+                        File(packages, "ffmpeg/usr/lib").absolutePath,
+                    ).joinToString(":"),
                 "PYTHONHOME" to pythonRoot.absolutePath,
                 "HOME" to pythonRoot.absolutePath,
                 "SSL_CERT_FILE" to File(pythonRoot, "etc/tls/cert.pem").absolutePath,
@@ -63,6 +75,7 @@ class Programs(
                 }
                 YoutubeDL.getInstance().init(context)
                 FFmpeg.getInstance().init(context)
+                ffmpegLibs = libs.dir()
                 ready = true
             }
         }

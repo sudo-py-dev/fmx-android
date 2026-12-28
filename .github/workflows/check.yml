@@ -52,6 +52,11 @@ jobs:
           script: |
             sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g/' gradle.properties
             ./gradlew connectedGithubDebugAndroidTest
+      - name: Take the Home screen off the emulator
+        if: always()
+        run: |
+          adb pull /sdcard/Android/data/io.github.sudo_py_dev.fmx/files/home.png /tmp/home.png || true
+          ls -l /tmp/home.png || true
       - name: Keep the test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -60,4 +65,5 @@ jobs:
           path: |
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
+            /tmp/home.png
           if-no-files-found: ignore
