@@ -27,4 +27,6 @@
     <string name="more_waiting">%1$d more waiting</string>
     <string name="ready_one">1 file ready</string>
     <string name="ready_many">%1$d files ready</string>
+    <string name="fits_all">Fits every file</string>
+    <string name="links_later">Pasting a link arrives with the download step</string>
 </resources>
