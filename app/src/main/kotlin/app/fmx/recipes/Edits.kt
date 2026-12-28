@@ -35,6 +35,8 @@ internal fun simple(
         Tool.Simple.Repair -> repair(single(inputs), output)
         Tool.Simple.RemoveAudio -> removeAudio(single(inputs), output)
         Tool.Simple.Mux -> mux(inputs, output)
+        Tool.Simple.JoinVideo, Tool.Simple.Slideshow, Tool.Simple.JoinAudio, Tool.Simple.AudioMix, Tool.Simple.VideoMix ->
+            joins(tool, inputs, output, opts)
         else -> effects(tool, single(inputs), output, opts)
     }
 

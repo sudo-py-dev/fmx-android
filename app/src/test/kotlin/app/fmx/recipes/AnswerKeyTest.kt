@@ -41,6 +41,11 @@ class AnswerKeyTest {
                 "Karaoke",
                 "ThumbnailSheet",
                 "WaveformVideo",
+                "JoinVideo",
+                "Slideshow",
+                "JoinAudio",
+                "AudioMix",
+                "VideoMix",
             )
 
     private val cases: List<KeyCase> by lazy {
