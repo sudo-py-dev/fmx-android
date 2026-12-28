@@ -1,39 +1,32 @@
-# For the owner: how to use a cheaper AI, and how to check it
+# For the owner
 
-## Give it a task
+## 1. Give it to the other AI
 
-Open the AI in this folder and write only this, with the number changed:
+Open the AI in this folder, with your `android-app` skill, and write:
 
-> Read AGENTS.md. Then do Task 1 of docs/plan.md, and nothing else. Stop when it is done and show me the output of ./check.sh.
+> Read AGENTS.md and use the android-app skill. Build the whole app in docs/plan.md, Task 1 to 25, in order. Do not wait for me between tasks. Keep REPORT.md true. Ask me only for the look, and for the app id at the end.
 
-**Start a new chat for each task.** It is cheaper, and the AI makes fewer mistakes.
+The chat got too long or stopped? Open a new one:
 
-## Check each task (2 minutes)
+> Read AGENTS.md and REPORT.md. Go on with the next task of docs/plan.md.
 
-1. Run `./check.sh` **yourself**. It must end with `ALL GOOD`. Do not trust the AI's copy.
-2. Run this. It must print nothing:
-   `git diff --stat handoff -- check.sh AGENTS.md docs app/src/test/resources/answer-key.json`
-3. The number of tests must go up, never down.
-4. For recipe tasks: the line `ANSWER KEY: 87 of 252 right` must reach the number in the task.
-5. At a **GATE**, try it on your phone. The gate says what to press.
+## 2. One thing worth 5 minutes of yours
 
-## When it goes wrong
+After Task 3 you get a small test app. **Try it on your phone then, not at the end.** It shows if FFmpeg and downloads really work on a phone, and everything else is built on that.
 
-| You see | Do |
-|---|---|
-| `NOT GOOD` | Paste the output, and write: "Fix the code, not the test." |
-| The same error 3 times | New chat with a stronger AI, for this one task |
-| It changed a protected file | `git checkout handoff -- <that file>`, then `NOT GOOD` as above |
-| It built something that is not in the task | `git reset --hard <last good commit>`, and a new chat |
+## 3. Bring it back for the check
 
-## Which AI for what
+Put the finished project in its own GitHub repository, open Claude with it, and write:
 
-| Tasks | AI |
-|---|---|
-| Most of them | The cheaper one |
-| Marked **HARD** (2, 9, 10, 16, 23) | A middle one saves you time |
-| The look (before Task 11), and a review at each GATE | A strong one |
+> Check this app. Read REPORT.md, AGENTS.md, docs/design.md and docs/plan.md. The tag `handoff` is where it started. Trust nothing in the report without proof.
 
-Review request for a strong AI at a gate:
+**What is checked:**
 
-> Read AGENTS.md, docs/design.md and docs/plan.md up to this gate. Review the changes since the last gate. Look for: lost user files, work that dies in the background, silent errors, tests that prove nothing, and code that is there twice. Report only, change nothing.
+1. The protected files are the same as in the original zip, and `./check.sh` ends with `ALL GOOD`, run again from zero
+2. `ANSWER KEY: 252 of 252 right`, and all 25 download commands, by a real port and not by copying the key
+3. Every step of the 25 tasks is really in the code, and every test proves something
+4. Lost files, work that dies in the background, silent errors, permissions, what leaves the phone
+5. Every screen: light, dark, Hebrew, small, large text
+6. What is left in "Open" and "Only a phone can show"
+
+Keep the original zip: it proves that the answer key was not changed.

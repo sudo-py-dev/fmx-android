@@ -1,6 +1,6 @@
 # FMX for Android Implementation Plan
 
-> **For agentic workers:** do one task at a time and follow `AGENTS.md`. With superpowers: use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** do all tasks in order and follow `AGENTS.md`. With superpowers: use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** an Android app that converts video, sound and pictures and downloads from links, with the same FFmpeg commands as the PC app.
 
@@ -110,7 +110,7 @@ class ProcessRunner(private val workDir: File, private val io: CoroutineDispatch
 
 > ## GATE A (the owner, about 70 minutes, mostly waiting)
 > Install `app-github-debug.apk`. Press 1, 2, 3 and 5 with a YouTube link: each must say it worked. Press 4, turn the screen off, unplug the phone, come back after an hour: there must be no gap of more than twice the usual time.
-> **2 fails:** leave hardware encoding out (Task 6, Step 3). **1, 3 or 4 fails:** stop, and take the output to a strong AI. The design depends on it.
+> **2 fails:** leave hardware encoding out (Task 6, Step 3). **1, 3 or 4 fails:** the design depends on it. Stop other work, and write it at the top of `REPORT.md`.
 
 ---
 
@@ -263,7 +263,7 @@ class Queue(runner: JobRunner, store: JobStore, scope: CoroutineScope) {
 - [ ] **Step 6: tests:** the service starts with a job and ends after the last; Stop in the notification stops that job; the timeout leaves `Stopped`; the text in the notification has no file name on the lock screen. Device: a job ends while the activity is destroyed.
 - [ ] **Step 7:** check, commit `feat: work in the background`.
 
-> **Before Task 11 the owner needs `docs/look.md`,** made with a strong AI: the chosen icon, colors for light and dark, text sizes, the conversion view in frames, and pictures of all six screens.
+> **Before Task 11 make `LOOK.md`** with Step 2 of the `android-app` skill. The owner chooses from pictures. It holds the chosen icon, colors for light and dark, text sizes, the conversion view in frames, and pictures of all six screens.
 
 ### Task 11: The look
 
@@ -271,10 +271,10 @@ class Queue(runner: JobRunner, store: JobStore, scope: CoroutineScope) {
 
 **Interfaces:** Produces `Page(title, onBack, action, buttons, content)`, `MainButton(text, onClick, enabled)`, `SideButton`, `IconAction`, `Chips`, `AppCard`, `AppTextField`, and `ConversionView(from: String, to: String, progress: Float?, sizeBefore: Long?, sizeNow: Long?, isStill: Boolean)`
 
-- [ ] **Step 1:** all colors, sizes, corners and times of `docs/look.md` in `Tokens.kt`. A screen never has a raw one.
+- [ ] **Step 1:** all colors, sizes, corners and times of `LOOK.md` in `Tokens.kt`. A screen never has a raw one.
 - [ ] **Step 2:** the kit. Everything that can be pressed is at least 48 dp and has a spoken name.
 - [ ] **Step 3:** `ConversionView`: `progress` alone drives it. Tests: the picture at 0, 0.5 and 1 differ; the percent is there as text; `null` shows "Working" and no number; `isStill` draws no motion. TalkBack reads one sentence.
-- [ ] **Step 4:** `PicturesTest` draws each part to `app/build/pictures/`: light, dark, Hebrew, 320 dp wide, text at 200%. **Open them and compare with `docs/look.md`.**
+- [ ] **Step 4:** `PicturesTest` draws each part to `app/build/pictures/`: light, dark, Hebrew, 320 dp wide, text at 200%. **Open them and compare with `LOOK.md`.**
 - [ ] **Step 5:** check, commit `feat: the look`.
 
 ### Task 12: Home and Choose
@@ -317,7 +317,7 @@ fun optionRows(tool: Tool, options: Options, info: MediaInfo?): List<OptionRow>
 > 1. Gallery: share a long video to FMX, Smaller, Convert, press Home, open another app. The notification goes on, and the result is in the gallery.
 > 2. Convert again, press **Stop** in the middle: no new file in the gallery.
 > 3. Turn the phone in each screen. Swipe FMX away during a conversion, then open it.
-> 4. Is this the right direction? Then a review by a strong AI, and only then Stage 2.
+> 4. Is this the right direction?
 
 ---
 
@@ -390,7 +390,7 @@ fun optionRows(tool: Tool, options: Options, info: MediaInfo?): List<OptionRow>
 - [ ] **Step 5:** check, commit `feat: all media tools`.
 
 > ## GATE C (the owner)
-> Try Trim, Crop, Join, a collage, tags, and a photo from your camera. Then a review by a strong AI. Now also ask F-Droid if the ready package is accepted: open an issue at gitlab.com/fdroid/rfp.
+> Try Trim, Crop, Join, a collage, tags, and a photo from your camera. The owner can now also ask F-Droid if the ready package is accepted: open an issue at gitlab.com/fdroid/rfp.
 
 ---
 
@@ -417,7 +417,7 @@ fun optionRows(tool: Tool, options: Options, info: MediaInfo?): List<OptionRow>
 - [ ] **Step 5:** each finished file goes to its place by kind, playlists to a folder of their own. Check, commit `feat: downloads`.
 
 > ## GATE D (the owner)
-> A video, a song, a playlist of 3, subtitles. Turn the internet off in the middle and on again. Press Stop, then Try again. Then a review by a strong AI.
+> A video, a song, a playlist of 3, subtitles. Turn the internet off in the middle and on again. Press Stop, then Try again.
 
 ---
 
@@ -436,11 +436,11 @@ fun optionRows(tool: Tool, options: Options, info: MediaInfo?): List<OptionRow>
 
 **Files:** Create `proguard-rules.pro`, `.github/workflows/release.yml`, `fastlane/metadata/android/*`, `SECURITY.md`, `THIRD-PARTY-NOTICES.md`; change `README.md`
 
-- [ ] **Step 1:** the owner decides the application id and the version. STOP for the answer.
+- [ ] **Step 1:** the owner decides the application id and the version. Ask, and do the other steps meanwhile.
 - [ ] **Step 2:** the release build is made smaller with R8. Keep `com.yausername.**`. Run `EveryToolDeviceTest` against the **release** build: R8 breaks things that debug never shows. Delete the lab of Task 3.
 - [ ] **Step 3:** `release.yml` runs for tags `v*`, runs all checks, signs with the key from the repository's secrets, and makes a **draft** release with the APK and its SHA-256. The owner publishes it.
 - [ ] **Step 4:** `THIRD-PARTY-NOTICES.md` names FFmpeg, x264, x265, Python, yt-dlp, QuickJS and the package, with versions, licenses and links to the exact source, as the GPL asks.
 - [ ] **Step 5:** check, commit `chore: ready to release`.
 
 > ## GATE E (the owner)
-> Register at the Android Developer Console with the app id and the key, because Google asks for it worldwide in 2027. Keep a copy of the key outside GitHub. Try the release APK for a week. A last review by a strong AI. Then publish the draft, and send it to F-Droid.
+> Register at the Android Developer Console with the app id and the key, because Google asks for it worldwide in 2027. Keep a copy of the key outside GitHub. The final check comes first, then a week with the release APK. Then publish the draft, and send it to F-Droid.

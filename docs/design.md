@@ -2,7 +2,7 @@
 
 **In one sentence:** share or pick a video, sound or picture, or paste a link, choose what it should become, and the phone does it.
 
-Status: waiting for approval. Written for a cheaper AI to build, with the owner checking.
+Status: for another AI to build with the `android-app` skill, from Task 1 to 25. Checked by a strong AI at the end.
 
 ## Why
 

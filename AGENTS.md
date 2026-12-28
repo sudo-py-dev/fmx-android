@@ -1,15 +1,29 @@
 # Rules for the AI that builds FMX for Android
 
-Read this file at the start of **every** task. Then read your task in `docs/plan.md`, and only that one.
+You build the whole app, from Task 1 to Task 25 of `docs/plan.md`. Read this file first, and again before **every** task. Then read only that task.
+
+**The owner's skill `android-app` is used too,** for how code, screens, tests and files are made. The questions of its Step 1 are answered in `docs/design.md`, which stands for its `PLAN.md`: do not ask them again. Where the skill and this folder differ, **this folder wins** (Android 10, GPL-3.0, `check.sh`, the task order).
 
 ## How to work
 
-1. **One task at a time.** Do the steps in order. Stop when the task is done, and wait for the owner.
+1. **One task at a time, in order.** When it is done, go on with the next by yourself. Never start one while the last is not `ALL GOOD` and committed.
 2. **Test first.** Write the test, see it fail, write the code, see it pass.
-3. **Done means `./check.sh` prints `ALL GOOD`.** Paste its whole output in your answer. Never say "should work".
+3. **Done means `./check.sh` prints `ALL GOOD`.** Put its last lines in `REPORT.md`. Never say "should work".
 4. **Do only what the task says.** No extra features, no new library, no renaming of names in the plan.
-5. **Stuck after 3 tries, or the plan is wrong?** STOP. Say what you tried, the exact error, and one question. Do not work around it.
+5. **Stuck after 3 tries, or the plan is wrong?** Write it in `REPORT.md` under "Open": what you tried and the exact error. Go on with tasks that do not need it. Never hide it, and never work around it silently. Where the plan says STOP, do the same.
 6. Commit at the end of each task with the message in the task. Never push, publish, or create a repository unless the owner asks.
+
+7. **At a GATE do not wait.** Run what an emulator can do, send the owner the test app and the list of the gate, write in `REPORT.md` what only a phone can show, and go on. Bad news from the owner's phone comes before any other work.
+8. **Two questions only the owner answers:** the look (Step 2 of the skill, before Task 11: three icons, three looks, and Settings, then write `LOOK.md`), and the application id and version in Task 25.
+
+## `REPORT.md`
+
+Another AI checks everything at the end, and starts here. Add to it after each task, true and short:
+
+| Task | Commit | Tests | Answer key | Not done, or done in another way than the plan |
+|---|---|---|---|---|
+
+Below it: **Open** (what does not work), **Only a phone can show** (what was never tried on a real phone), **Added** (each library, permission or file that is not in the plan, and why).
 
 ## Never do this
 
