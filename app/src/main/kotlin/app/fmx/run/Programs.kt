@@ -1,6 +1,7 @@
 package app.fmx.run
 
 import android.content.Context
+import app.fmx.R
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,10 +53,12 @@ class Programs(
             if (ready) return
             withContext(io) {
                 val version = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
-                if (saved.getLong(VERSION, 0L) != version) {
-                    // The package copies its own yt-dlp only when none is there,
+                val updated = saved.getLong(VERSION, 0L) != version
+                if (updated || !ytDlp.exists()) {
+                    // The package copies its own yt-dlp once and only when none is there,
                     // so an app update would keep the old one without this.
                     ytDlp.parentFile?.deleteRecursively()
+                    installYtDlp()
                     saved.edit().putLong(VERSION, version).commit()
                 }
                 YoutubeDL.getInstance().init(context)
@@ -63,6 +66,14 @@ class Programs(
                 ready = true
             }
         }
+    }
+
+    private fun installYtDlp() {
+        ytDlp.parentFile?.mkdirs()
+        context.resources.openRawResource(R.raw.ytdlp).use { input ->
+            ytDlp.outputStream().use { output -> input.copyTo(output) }
+        }
+        ytDlp.setExecutable(true)
     }
 
     private companion object {
