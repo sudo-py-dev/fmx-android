@@ -1,77 +1,38 @@
 package app.fmx.ui.kit
 
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import app.fmx.ui.theme.FmxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
+/**
+ * The words the conversion view shows. The drawing itself is checked on the
+ * emulator, where a real screen can be drawn; here the numbers are checked.
+ */
 class ConversionViewTest {
-    @get:Rule
-    val compose = createComposeRule()
-
-    private fun show(
-        progress: Float?,
-        isStill: Boolean = false,
-    ) {
-        compose.setContent {
-            FmxTheme(dark = false) {
-                ConversionView(
-                    from = "trip.mov",
-                    to = "MP4",
-                    progress = progress,
-                    sizeBefore = 776_000_000,
-                    sizeNow = 99_600_000,
-                    isStill = isStill,
-                )
-            }
-        }
-    }
-
     @Test
-    fun nothingHalfAndAllShowTheirOwnNumber() {
-        show(0f)
-        compose.onNodeWithText("0%").assertIsDisplayed()
+    fun nothingHalfAndAllAreThreeDifferentNumbers() {
+        assertEquals("0%", ConversionText.percent(0f))
+        assertEquals("50%", ConversionText.percent(0.5f))
+        assertEquals("100%", ConversionText.percent(1f))
         assertNotEquals(ConversionText.percent(0f), ConversionText.percent(1f))
     }
 
     @Test
-    fun halfShowsFifty() {
-        show(0.5f)
-        compose.onNodeWithText("50%").assertIsDisplayed()
+    fun aNumberOutsideTheRangeIsPinnedToIt() {
+        assertEquals("0%", ConversionText.percent(-1f))
+        assertEquals("100%", ConversionText.percent(4f))
     }
 
     @Test
-    fun allShowsAHundred() {
-        show(1f)
-        compose.onNodeWithText("100%").assertIsDisplayed()
-    }
-
-    @Test
-    fun workingShowsNoNumber() {
-        show(null)
-        compose.onNodeWithText("Working").assertIsDisplayed()
+    fun workingHasNoNumber() {
         assertNull(ConversionText.percent(null))
     }
 
     @Test
-    fun aStillPictureIsDrawnWithoutMotion() {
-        show(0.62f, isStill = true)
-        compose.onNodeWithText("62%").assertIsDisplayed()
-    }
-
-    @Test
     fun talkBackReadsOneSentence() {
-        show(0.62f)
-        compose.onNodeWithContentDescription("trip.mov to MP4, 62%").assertIsDisplayed()
+        assertEquals("trip.mov to MP4, 62%", ConversionText.sentence("trip.mov", "MP4", 0.62f))
+        assertEquals("trip.mov to MP4, working", ConversionText.sentence("trip.mov", "MP4", null))
     }
 
     @Test
