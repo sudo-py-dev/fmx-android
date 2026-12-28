@@ -78,7 +78,10 @@ class ScreensDeviceTest {
             shot("2-choose")
 
             compose.runOnUiThread { model().chooseTool(Tool.ToVideo(VideoFormat.Mp4)) }
-            shot("3-converting")
+            shot("3-options")
+
+            compose.runOnUiThread { model().start() }
+            shot("4-converting")
 
             compose.runOnUiThread {
                 model().queue.add(
@@ -93,13 +96,13 @@ class ScreensDeviceTest {
                 )
             }
             Thread.sleep(4_000)
-            shot("4-failed")
+            shot("5-failed")
 
             InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(
                 android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK,
             )
             Thread.sleep(1_500)
-            shot("5-after-back")
+            shot("6-after-back")
             assertFalse("back closed the app from an inner screen", compose.activity.isFinishing)
         }
 }

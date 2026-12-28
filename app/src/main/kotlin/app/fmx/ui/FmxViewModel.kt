@@ -3,6 +3,7 @@ package app.fmx.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import app.fmx.queue.JobSpec
 import app.fmx.queue.Source
 import app.fmx.tools.Options
@@ -12,10 +13,11 @@ import app.fmx.work.fmxApp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** Where the person is: the way in, the files they picked, or the work going on. */
-enum class Screen { Home, Choose, Working }
+enum class Screen { Home, Choose, Options, Working, Done }
 
 /**
  * What the screens hold, kept where turning the phone does not lose it, and
@@ -35,6 +37,17 @@ class FmxViewModel(
 
     val queue get() = app.queue
 
+    private val _tool = MutableStateFlow<Tool?>(null)
+    val tool: StateFlow<Tool?> = _tool.asStateFlow()
+
+    private val _options = MutableStateFlow(Options())
+    val options: StateFlow<Options> = _options.asStateFlow()
+
+    private val _finished = MutableStateFlow<app.fmx.queue.Job?>(null)
+    val finished: StateFlow<app.fmx.queue.Job?> = _finished.asStateFlow()
+
+    private var watching: kotlinx.coroutines.Job? = null
+
     /** True when there is a screen to go back to, so back never closes the app from one. */
     val canGoBack: Boolean get() = _screen.value != Screen.Home
 
@@ -45,27 +58,48 @@ class FmxViewModel(
     }
 
     fun chooseTool(tool: Tool) {
+        if (_files.value.isEmpty()) return
+        _tool.value = tool
+        go(Screen.Options)
+    }
+
+    fun setOptions(options: Options) {
+        _options.value = options
+    }
+
+    /** Starts the tool with the options on screen, and follows the job to its end. */
+    fun start() {
+        val tool = _tool.value ?: return
         val sources = _files.value
         if (sources.isEmpty()) return
-        app.queue.add(
-            listOf(
-                JobSpec(
-                    id = UUID.randomUUID().toString(),
-                    tool = tool,
-                    sources = sources,
-                    options = Options(),
-                ),
-            ),
-        )
+        val id = UUID.randomUUID().toString()
+        app.queue.add(listOf(JobSpec(id = id, tool = tool, sources = sources, options = _options.value)))
         QueueService.start(getApplication())
         go(Screen.Working)
+        watching?.cancel()
+        watching =
+            viewModelScope.launch {
+                app.queue.jobsFlow.collect { jobs ->
+                    val job = jobs.firstOrNull { it.spec.id == id } ?: return@collect
+                    val state = job.state
+                    if (state is app.fmx.queue.JobState.Done || state is app.fmx.queue.JobState.Failed) {
+                        _finished.value = job
+                        if (_screen.value == Screen.Working) go(Screen.Done)
+                    }
+                }
+            }
     }
 
     fun back() {
         when (_screen.value) {
-            Screen.Working -> {
+            Screen.Working, Screen.Done -> {
                 _files.value = emptyList()
+                _finished.value = null
                 go(Screen.Home)
+            }
+            Screen.Options -> {
+                _tool.value = null
+                go(Screen.Choose)
             }
             Screen.Choose -> {
                 _files.value = emptyList()

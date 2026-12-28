@@ -63,4 +63,15 @@
     <string name="t_karaoke">Karaoke</string>
     <string name="t_thumbnail_sheet">A sheet of frames</string>
     <string name="t_waveform_video">Sound as a picture</string>
+    <string name="options">Options</string>
+    <string name="target_size">How big it may be</string>
+    <string name="quality">Quality</string>
+    <string name="quality_high">High</string>
+    <string name="quality_medium">Medium</string>
+    <string name="quality_low">Low</string>
+    <string name="size">Size</string>
+    <string name="size_original">As it is</string>
+    <string name="size_1080">1080p</string>
+    <string name="size_720">720p</string>
+    <string name="size_480">480p</string>
 </resources>

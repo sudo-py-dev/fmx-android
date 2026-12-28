@@ -27,7 +27,9 @@ import app.fmx.queue.Source
 import app.fmx.ui.FmxViewModel
 import app.fmx.ui.Screen
 import app.fmx.ui.choose.ChooseScreen
+import app.fmx.ui.done.DoneScreen
 import app.fmx.ui.home.HomeScreen
+import app.fmx.ui.options.OptionsScreen
 import app.fmx.ui.theme.FmxTheme
 import app.fmx.ui.theme.LocalPalette
 import app.fmx.ui.working.WorkingScreen
@@ -62,6 +64,9 @@ private fun Fmx() {
     val model: FmxViewModel = viewModel()
     val screen by model.screen.collectAsStateWithLifecycle()
     val files by model.files.collectAsStateWithLifecycle()
+    val tool by model.tool.collectAsStateWithLifecycle()
+    val options by model.options.collectAsStateWithLifecycle()
+    val finished by model.finished.collectAsStateWithLifecycle()
     val dark = isSystemInDarkTheme()
 
     // Back goes one screen back and never leaves from an inner screen.
@@ -75,8 +80,18 @@ private fun Fmx() {
             )
         Screen.Choose ->
             ChooseScreen(files = files, onTool = { tool -> model.chooseTool(tool) }, onBack = { model.back() })
+        Screen.Options ->
+            OptionsScreen(
+                tool = tool ?: return,
+                options = options,
+                onOptions = { model.setOptions(it) },
+                onStart = { model.start() },
+                onBack = { model.back() },
+            )
         Screen.Working ->
             WorkingScreen(queue = model.queue, onBack = { model.back() }, dark = dark)
+        Screen.Done ->
+            finished?.let { DoneScreen(job = it, onMore = { model.back() }) }
     }
 }
 
