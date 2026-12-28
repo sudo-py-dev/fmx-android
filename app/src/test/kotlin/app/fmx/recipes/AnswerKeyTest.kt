@@ -31,6 +31,16 @@ class AnswerKeyTest {
                 "Volume",
                 "Normalize",
                 "Repair",
+                "Reverse",
+                "Fade",
+                "Stabilize",
+                "Denoise",
+                "Sharpen",
+                "AudioDenoise",
+                "TrimSilence",
+                "Karaoke",
+                "ThumbnailSheet",
+                "WaveformVideo",
             )
 
     private val cases: List<KeyCase> by lazy {

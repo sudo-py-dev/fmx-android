@@ -35,7 +35,7 @@ internal fun simple(
         Tool.Simple.Repair -> repair(single(inputs), output)
         Tool.Simple.RemoveAudio -> removeAudio(single(inputs), output)
         Tool.Simple.Mux -> mux(inputs, output)
-        else -> throw PlanException(PlanError.UnsupportedTool)
+        else -> effects(tool, single(inputs), output, opts)
     }
 
 private fun removeAudio(
