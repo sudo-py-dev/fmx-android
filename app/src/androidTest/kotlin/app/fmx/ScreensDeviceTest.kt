@@ -71,17 +71,25 @@ class ScreensDeviceTest {
                     app.programs.environment,
                 ) {}
             }
+            val picked = Source("file://${source.path}", "holiday.mp4", source.length(), "video/mp4")
 
-            compose.runOnUiThread {
-                model().picked(listOf(Source("file://${source.path}", "holiday.mp4", source.length(), "video/mp4")))
-            }
+            compose.runOnUiThread { model().picked(listOf(picked)) }
             shot("2-choose")
 
+            // The system's own back, from an inner screen: the app must stay open.
+            InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(
+                android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK,
+            )
+            Thread.sleep(1_500)
+            shot("3-after-back")
+            assertFalse("back closed the app from Choose", compose.activity.isFinishing)
+
+            compose.runOnUiThread { model().picked(listOf(picked)) }
             compose.runOnUiThread { model().chooseTool(Tool.ToVideo(VideoFormat.Mp4)) }
-            shot("3-options")
+            shot("4-options")
 
             compose.runOnUiThread { model().start() }
-            shot("4-converting")
+            shot("5-converting")
 
             compose.runOnUiThread {
                 model().queue.add(
@@ -96,13 +104,6 @@ class ScreensDeviceTest {
                 )
             }
             Thread.sleep(4_000)
-            shot("5-failed")
-
-            InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(
-                android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK,
-            )
-            Thread.sleep(1_500)
-            shot("6-after-back")
-            assertFalse("back closed the app from an inner screen", compose.activity.isFinishing)
+            shot("6-failed")
         }
 }
