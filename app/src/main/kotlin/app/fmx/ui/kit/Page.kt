@@ -31,10 +31,10 @@ import app.fmx.ui.theme.Type
 @Composable
 fun Page(
     title: Int,
-    content: @Composable ColumnScope.() -> Unit,
     onBack: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
     buttons: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val p = LocalPalette.current
     Column(modifier = Modifier.fillMaxSize().background(p.panel)) {
