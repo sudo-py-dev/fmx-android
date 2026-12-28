@@ -27,6 +27,14 @@ class Queue(
 
     val jobsFlow: StateFlow<List<Job>> = state.asStateFlow()
 
+    /** Asked before a job starts. A hot phone says no, and the job keeps waiting. */
+    var gate: (() -> Boolean)? = null
+
+    /** Asks again whether a waiting job can start now. */
+    fun nudge() {
+        scope.launch { pump() }
+    }
+
     fun snapshot(): List<Job> = jobs.toList()
 
     fun add(specs: List<JobSpec>) {
@@ -125,6 +133,7 @@ class Queue(
     }
 
     private suspend fun pump() {
+        if (gate?.invoke() == false) return
         val next =
             lock.withLock {
                 val busy = running.keys.toList()

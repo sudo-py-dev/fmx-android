@@ -23,12 +23,19 @@ import kotlinx.coroutines.launch
 class QueueService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var watcher: kotlinx.coroutines.Job? = null
+    private val heat =
+        HeatGate(
+            status = { getSystemService(PowerManager::class.java).currentThermalStatus },
+            clock = { System.currentTimeMillis() },
+            pause = { ms -> delay(ms) },
+        )
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         Notifications.channel(this)
+        app().queue.gate = { !heat.isTooHot() }
     }
 
     override fun onStartCommand(
@@ -36,11 +43,10 @@ class QueueService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
-        when (intent?.action) {
-            ACTION_STOP -> {
-                intent.getStringExtra(EXTRA_JOB)?.let { app().queue.stop(it) }
-                return START_NOT_STICKY
-            }
+        val asked = ServiceAction.of(intent?.action, intent?.getStringExtra(EXTRA_JOB))
+        if (asked is ServiceAction.Stop) {
+            app().queue.stop(asked.jobId)
+            return START_NOT_STICKY
         }
         startForegroundForQueue()
         if (watcher == null) {
@@ -105,15 +111,10 @@ class QueueService : Service() {
                     Notifications.progress(this, text, runningId?.let { Notifications.stopIntent(this, it) }),
                 )
             }
-            if (isTooHot()) delay(1_000)
+            if (heat.isTooHot()) heat.awaitCool()
+            app().queue.nudge()
             delay(500)
         }
-    }
-
-    /** The phone says it is hot: the next job waits until it is not. */
-    private fun isTooHot(): Boolean {
-        val power = getSystemService(PowerManager::class.java)
-        return power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
     }
 
     override fun onTimeout(
@@ -128,6 +129,7 @@ class QueueService : Service() {
     }
 
     override fun onDestroy() {
+        app().queue.gate = null
         scope.cancel()
         super.onDestroy()
     }
