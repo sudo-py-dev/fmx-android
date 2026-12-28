@@ -89,6 +89,18 @@ object Catalog {
             else -> setOf(FileKind.Video, FileKind.Audio, FileKind.Picture)
         }
 
+    /** The order a person looks for: MP4, MP3, Smaller, then the rest. */
+    fun rank(tool: Tool): Int =
+        when {
+            tool == Tool.ToVideo(VideoFormat.Mp4) -> 0
+            tool == Tool.ToAudio(AudioFormat.Mp3) -> 1
+            tool == Tool.Simple.Compress -> 2
+            tool is Tool.ToVideo -> 3
+            tool is Tool.ToAudio -> 4
+            tool is Tool.ToImage -> 5
+            else -> 10 + (if (tool is Tool.Simple) tool.ordinal else 0)
+        }
+
     /** How many of the files this tool would leave out. */
     fun skipped(
         tool: Tool,
@@ -99,7 +111,7 @@ object Catalog {
     fun toolsFor(kinds: List<FileKind>): List<ToolGroup> {
         val known = kinds.filter { it != FileKind.Other }.distinct()
         if (known.isEmpty()) return emptyList()
-        val all = ready.filter { needsFiles(it) <= 1 }.toList()
+        val all = ready.filter { needsFiles(it) <= 1 }.sortedBy { rank(it) }
         val fitsAll = all.filter { skipped(it, kinds) == 0 }
         val groups = mutableListOf<ToolGroup>()
         if (fitsAll.isNotEmpty()) groups.add(ToolGroup(R.string.fits_all, fitsAll))

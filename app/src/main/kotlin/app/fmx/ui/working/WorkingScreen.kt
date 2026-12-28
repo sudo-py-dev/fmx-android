@@ -1,10 +1,14 @@
 package app.fmx.ui.working
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fmx.R
@@ -19,11 +23,12 @@ import app.fmx.ui.kit.SideButton
 import app.fmx.ui.theme.LocalPalette
 import app.fmx.ui.theme.Type
 
-/** What the queue is doing, one job in front and the rest waiting behind it. */
+/** What the queue is doing, and what went wrong when something did. */
 @Composable
 fun WorkingScreen(
     queue: Queue,
     onBack: () -> Unit,
+    dark: Boolean,
 ) {
     val jobs by queue.jobsFlow.collectAsStateWithLifecycle()
     val p = LocalPalette.current
@@ -34,10 +39,7 @@ fun WorkingScreen(
         if (front != null) {
             AppCard {
                 ConversionView(
-                    from =
-                        front.spec.sources
-                            .firstOrNull()
-                            ?.name ?: "",
+                    from = front.name(),
                     to = toolName(front.spec.tool),
                     progress = front.progress(),
                     sizeBefore =
@@ -50,37 +52,50 @@ fun WorkingScreen(
             }
             SideButton(text = R.string.stop, onClick = { queue.stop(front.spec.id) }, modifier = Modifier.fillMaxWidth())
             if (waiting > 0) {
-                Text(
-                    text = stringResource(R.string.more_waiting, waiting),
-                    color = p.textWeak,
-                    fontSize = Type.small,
-                )
+                Text(text = stringResource(R.string.more_waiting, waiting), color = p.textWeak, fontSize = Type.small)
             }
         }
         jobs.filter { it.isFinished() }.forEach { job ->
             AppCard {
-                Text(
-                    text =
-                        job.spec.sources
-                            .firstOrNull()
-                            ?.name ?: "",
-                    color = p.text,
-                    fontSize = Type.body,
-                )
-                Text(
-                    text =
-                        when (job.state) {
-                            is JobState.Done -> stringResource(R.string.done)
-                            is JobState.Failed -> stringResource(R.string.failed)
-                            else -> stringResource(R.string.stop)
-                        },
-                    color = if (job.state is JobState.Done) p.success else p.textWeak,
-                    fontSize = Type.small,
-                )
+                Text(text = job.name(), color = p.text, fontSize = Type.body)
+                Text(text = toolName(job.spec.tool), color = p.textWeak, fontSize = Type.small)
+                when (val state = job.state) {
+                    is JobState.Done ->
+                        Text(text = stringResource(R.string.done), color = p.success, fontSize = Type.small)
+                    is JobState.Failed -> FailedBlock(job, state.error)
+                    else -> Text(text = stringResource(R.string.stop), color = p.textWeak, fontSize = Type.small)
+                }
             }
         }
     }
 }
+
+/** The reason in full, and a button that puts it on the clipboard. */
+@Composable
+private fun FailedBlock(
+    job: Job,
+    error: app.fmx.queue.JobError,
+) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val report = "${job.name()} · ${toolName(job.spec.tool)}\n${error.text()}\n\n${error.details()}"
+    Text(text = error.text(), color = p.danger, fontSize = Type.small)
+    SideButton(
+        text = R.string.copy_the_reason,
+        onClick = { copy(context, report) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+private fun copy(
+    context: Context,
+    text: String,
+) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java)
+    clipboard?.setPrimaryClip(ClipData.newPlainText("FMX", text))
+}
+
+private fun Job.name(): String = spec.sources.firstOrNull()?.name ?: ""
 
 private fun Job.isFinished(): Boolean = state is JobState.Done || state is JobState.Failed || state is JobState.Stopped
 

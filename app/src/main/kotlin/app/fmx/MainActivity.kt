@@ -1,11 +1,17 @@
 package app.fmx
 
 import android.content.ContentResolver
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -13,79 +19,64 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import app.fmx.queue.JobSpec
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fmx.queue.Source
-import app.fmx.tools.Options
-import app.fmx.tools.Tool
+import app.fmx.ui.FmxViewModel
+import app.fmx.ui.Screen
 import app.fmx.ui.choose.ChooseScreen
 import app.fmx.ui.home.HomeScreen
 import app.fmx.ui.theme.FmxTheme
 import app.fmx.ui.theme.LocalPalette
 import app.fmx.ui.working.WorkingScreen
-import app.fmx.work.QueueService
-import app.fmx.work.fmxApp
-import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Full screen, with the bars drawn over the app and their icons readable
+        // in either theme, as a modern Android app does.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM),
+        )
         setContent {
             FmxTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-                    color = LocalPalette.current.panel,
-                ) { Fmx() }
+                Surface(modifier = Modifier.fillMaxSize(), color = LocalPalette.current.panel) {
+                    Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { Fmx() }
+                }
             }
         }
+    }
+
+    private companion object {
+        val LIGHT_SCRIM = Color.argb(0xE6, 0xFA, 0xFA, 0xFB)
+        val DARK_SCRIM = Color.argb(0x80, 0x22, 0x22, 0x26)
     }
 }
 
 @Composable
 private fun Fmx() {
     val context = LocalContext.current
-    val app = context.fmxApp()
-    var files by remember { mutableStateOf<List<Source>>(emptyList()) }
-    var working by remember { mutableStateOf(false) }
+    val model: FmxViewModel = viewModel()
+    val screen by model.screen.collectAsStateWithLifecycle()
+    val files by model.files.collectAsStateWithLifecycle()
+    val dark = isSystemInDarkTheme()
 
-    fun start(tool: Tool) {
-        val spec =
-            JobSpec(
-                id = UUID.randomUUID().toString(),
-                tool = tool,
-                sources = files,
-                options = Options(),
-            )
-        app.queue.add(listOf(spec))
-        QueueService.start(context)
-        working = true
-    }
+    // Back goes one screen back and never leaves from an inner screen.
+    BackHandler(enabled = model.canGoBack) { model.back() }
 
-    when {
-        working ->
-            WorkingScreen(
-                queue = app.queue,
-                onBack = {
-                    working = false
-                    files = emptyList()
-                },
-            )
-        files.isEmpty() ->
+    when (screen) {
+        Screen.Home ->
             HomeScreen(
-                onPicked = { uris -> files = uris.map { sourceOf(context.contentResolver, it) } },
-                onTool = { tool -> start(tool) },
-                onPasteLink = {},
+                onPicked = { uris -> model.picked(uris.map { sourceOf(context.contentResolver, it) }) },
+                onTool = { tool -> model.chooseTool(tool) },
             )
-        else ->
-            ChooseScreen(
-                files = files,
-                onTool = { tool -> start(tool) },
-                onBack = { files = emptyList() },
-            )
+        Screen.Choose ->
+            ChooseScreen(files = files, onTool = { tool -> model.chooseTool(tool) }, onBack = { model.back() })
+        Screen.Working ->
+            WorkingScreen(queue = model.queue, onBack = { model.back() }, dark = dark)
     }
 }
 

@@ -49,7 +49,6 @@ import app.fmx.ui.theme.Type
 fun HomeScreen(
     onPicked: (List<String>) -> Unit,
     onTool: (Tool) -> Unit,
-    onPasteLink: () -> Unit,
 ) {
     val p = LocalPalette.current
     val context = LocalContext.current
@@ -71,7 +70,6 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(Sizes.tight),
         ) {
             Text(text = stringResource(R.string.app_name), color = p.text, fontSize = Type.heading, modifier = Modifier.weight(1f))
-            Text(text = stringResource(R.string.settings), color = p.textWeak, fontSize = Type.small)
         }
         Text(text = stringResource(R.string.tagline), color = p.textWeak, fontSize = Type.small)
         Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
@@ -83,7 +81,6 @@ fun HomeScreen(
             SideButton(
                 text = R.string.paste_link,
                 onClick = {
-                    onPasteLink()
                     android.widget.Toast
                         .makeText(context, R.string.links_later, android.widget.Toast.LENGTH_SHORT)
                         .show()
@@ -141,5 +138,41 @@ fun toolName(tool: Tool): String =
         is Tool.ToImage -> tool.format.name.uppercase()
         is Tool.ToDevice -> tool.device.name
         Tool.Simple.Compress -> stringResource(R.string.smaller)
-        else -> if (tool is Tool.Simple) tool.name else tool.toString()
+        is Tool.Simple -> stringResource(nameOf(tool))
+        else -> tool.toString()
+    }
+
+/** The words for each plain tool. */
+fun nameOf(tool: Tool.Simple): Int =
+    when (tool) {
+        Tool.Simple.Trim -> R.string.t_trim
+        Tool.Simple.Split -> R.string.t_split
+        Tool.Simple.Crop -> R.string.t_crop
+        Tool.Simple.Rotate -> R.string.t_rotate
+        Tool.Simple.Speed -> R.string.t_speed
+        Tool.Simple.RemoveAudio -> R.string.t_remove_audio
+        Tool.Simple.Mux -> R.string.t_mux
+        Tool.Simple.JoinVideo -> R.string.t_join_video
+        Tool.Simple.Slideshow -> R.string.t_slideshow
+        Tool.Simple.JoinAudio -> R.string.t_join_audio
+        Tool.Simple.AudioMix -> R.string.t_audio_mix
+        Tool.Simple.VideoMix -> R.string.t_video_mix
+        Tool.Simple.Delogo -> R.string.t_delogo
+        Tool.Simple.AddSubtitles -> R.string.t_add_subtitles
+        Tool.Simple.ExtractSubtitles -> R.string.t_extract_subtitles
+        Tool.Simple.ExtractFrames -> R.string.t_extract_frames
+        Tool.Simple.Volume -> R.string.t_volume
+        Tool.Simple.Normalize -> R.string.t_normalize
+        Tool.Simple.Repair -> R.string.t_repair
+        Tool.Simple.Reverse -> R.string.t_reverse
+        Tool.Simple.Fade -> R.string.t_fade
+        Tool.Simple.Stabilize -> R.string.t_stabilize
+        Tool.Simple.Denoise -> R.string.t_denoise
+        Tool.Simple.Sharpen -> R.string.t_sharpen
+        Tool.Simple.AudioDenoise -> R.string.t_audio_denoise
+        Tool.Simple.TrimSilence -> R.string.t_trim_silence
+        Tool.Simple.Karaoke -> R.string.t_karaoke
+        Tool.Simple.ThumbnailSheet -> R.string.t_thumbnail_sheet
+        Tool.Simple.WaveformVideo -> R.string.t_waveform_video
+        else -> R.string.smaller
     }
