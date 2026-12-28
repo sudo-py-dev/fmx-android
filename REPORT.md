@@ -5,8 +5,8 @@ The plan is `docs/plan.md`. A task is done when `./check.sh` prints `ALL GOOD`.
 | Task | Commit | Tests | Answer key | Not done, or done in another way than the plan |
 |---|---|---|---|---|
 | 1. An empty app that builds | see git log | 1 (Robolectric, Compose: the app opens and shows FMX) | not yet (Task 4) | The Kotlin plugin is not applied: Android plugin 9.5.3 has Kotlin inside it and refuses `org.jetbrains.kotlin.android`. `compileSdkMinor = 2` was needed for compileSdk 37.2, because Compose 1.13.1 needs 37.1 or newer. |
-| 2. Run FFmpeg | see git log | 6 unit tests of the process runner (lines, exit code, a lot of error text, stop with its children, cancellation, arguments are data); 5 device tests written, not run here | not yet | The device tests need an emulator: they run in the CI emulator job, not on this machine (no emulator, 2 GB of memory). |
-| 3. A test screen for the phone | see git log | the lab is debug only: 5 buttons, each writes its result and how long it took, with Copy | not yet | Not run on a phone yet: that is GATE A, for the owner. It is not in the github or fdroid release builds. |
+| 2. Run FFmpeg | 2f6d967 | 6 unit tests of the process runner and 5 device tests (ffmpeg makes a video, ffprobe reads it, yt-dlp says 2026.12.12, an old one is replaced after an update, every encoder is there). All 11 pass in CI run 52248606996 | not yet | The device tests run in the CI emulator job, not on this machine (no emulator, 2 GB of memory). The first emulator run found a real bug: the package copies yt-dlp only once, so our binary was missing after the update path. `prepare()` now writes our own yt-dlp itself. |
+| 3. A test screen for the phone | 7ba5f13 | the lab is debug only: 5 buttons, each writes its result and how long it took, with Copy | not yet | Not run on a phone yet: that is GATE A, for the owner. It is not in the github or fdroid release builds. |
 
 ## Open
 
