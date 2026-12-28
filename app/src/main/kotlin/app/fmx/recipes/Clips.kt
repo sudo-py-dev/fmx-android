@@ -1,9 +1,11 @@
 package app.fmx.recipes
 
+import app.fmx.tools.Edit
 import app.fmx.tools.HwAccel
 import app.fmx.tools.Input
 import app.fmx.tools.MediaInfo
 import app.fmx.tools.Options
+import app.fmx.tools.Orientation
 import app.fmx.tools.Quality
 import app.fmx.tools.VideoEncoder
 
@@ -112,3 +114,98 @@ internal fun mediaCodecFlags(
         }
     return listOf("-c:v", name, "-b:v", bps.toString(), "-pix_fmt", "nv12")
 }
+
+/** The shortest input, which is where a muxed result ends. */
+internal fun shortest(inputs: List<Input>): Double? = inputs.mapNotNull { it.info.duration }.minOrNull()
+
+/** The container to re-encode into when an operation keeps the input's format. */
+internal fun sameFormat(path: String): app.fmx.tools.VideoFormat {
+    val ext = path.substringAfterLast('.', "").lowercase()
+    val found =
+        app.fmx.tools.VideoFormat.entries
+            .firstOrNull { it.ext == ext }
+    return if (found != null && !found.isAnimation()) found else app.fmx.tools.VideoFormat.Mp4
+}
+
+/** A container FFmpeg can mux for this input, for copy-only tools. */
+internal fun copyContainerExt(path: String): String {
+    val ext = path.substringAfterLast('.', "").lowercase()
+    val known =
+        app.fmx.tools.AudioFormat.entries
+            .map { it.ext } +
+            app.fmx.tools.VideoFormat.entries
+                .map { it.ext }
+    return if (ext in known) ext else "mkv"
+}
+
+/** Copies every track, and drops the data tracks a phone adds that no container takes. */
+internal fun copiedTracks(
+    args: Args,
+    input: Input,
+    output: String,
+): Args {
+    var out =
+        args
+            .flag("-map", "0")
+            .flag("-map", "-0:d?")
+            .switch("-ignore_unknown")
+            .flag("-c", "copy")
+    if (output.substringAfterLast('.', "").lowercase() != "mkv") return out
+    // Matroska has no place for the subtitles of MP4, so they become SRT.
+    var n = 0
+    input.info.streams.forEach { stream ->
+        if (stream.kind == "subtitle") {
+            if (stream.codec == "mov_text") out = out.flag("-c:s:$n", "srt")
+            n++
+        }
+    }
+    return out
+}
+
+/** FFmpeg's filters for a turn and a mirror, or null when nothing changes. */
+fun Orientation.videoFilter(): String? {
+    val turn =
+        when (((turns % 4) + 4) % 4) {
+            1 -> "transpose=1"
+            2 -> "hflip,vflip"
+            3 -> "transpose=2"
+            else -> null
+        }
+    val filters = listOfNotNull(if (mirror) "hflip" else null, turn)
+    return if (filters.isEmpty()) null else filters.joinToString(",")
+}
+
+internal fun trim(
+    input: Input,
+    output: String,
+    opts: Options,
+): Plan {
+    val (start, end) = trimWindow(opts.edit, input.info.duration)
+    var args = Args.base().flag("-ss", fixed(start, 3))
+    if (end != null) args = args.flag("-to", fixed(end, 3))
+    args = args.input(input.path)
+    args =
+        if (opts.streamCopy) {
+            copiedTracks(args, input, output).flag("-avoid_negative_ts", "make_zero")
+        } else if (input.info.hasVideo) {
+            args.extend(videoEncode(sameFormat(input.path), opts, Edit(), input.info))
+        } else {
+            args
+        }
+    val expected = (end ?: input.info.duration)?.let { it - start }
+    return args.output(output).expect(expected)
+}
+
+/** Encodes a video again, in its own format, through one more filter. */
+internal fun withVideoFilter(
+    input: Input,
+    output: String,
+    opts: Options,
+    filter: String,
+): Plan =
+    Args
+        .base()
+        .input(input.path)
+        .extend(videoEncode(sameFormat(input.path), opts, Edit(), input.info, listOf(filter)))
+        .output(output)
+        .expect(input.info.duration)

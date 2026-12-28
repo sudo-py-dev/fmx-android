@@ -116,12 +116,12 @@ object Type {
     val mono = 13.5.sp
 
     /** A tool tile's glyph takes 58% of the tile, as on the app icon. */
-    const val glyphShare = 0.58f
+    const val GLYPH_SHARE = 0.58f
 }
 
 /** Milliseconds, from `theme.rs`: MOTION, VALUE_MOTION, PAGE_MOTION. */
 object Times {
-    const val press = 200
-    const val value = 350
-    const val page = 300
+    const val PRESS = 200
+    const val VALUE = 350
+    const val PAGE = 300
 }

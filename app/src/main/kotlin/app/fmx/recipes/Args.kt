@@ -22,6 +22,12 @@ internal class Args(
 
     fun output(path: String): Args = apply { items.add(url(path)) }
 
+    /** One more output, for a tool that writes many files. */
+    fun outputMore(path: String): Args = apply { items.add(url(path)) }
+
+    /** The last output of many: the plan expects no single length. */
+    fun outputDone(): Plan = Plan(items.toList(), null, null)
+
     fun expect(
         secs: Double?,
         memoryLimit: Long? = null,
