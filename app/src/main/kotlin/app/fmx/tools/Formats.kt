@@ -22,6 +22,12 @@ enum class VideoFormat(
     Webp("webp"),
 }
 
+/**
+ * The desktop's twenty, minus APE: FFmpeg cannot write Monkey's Audio, so the
+ * PC encodes a WAV and hands it to the external `mac` program afterwards.
+ * Without that program a `.ape` file would be a WAV with the wrong name, so
+ * Android does not offer the format at all.
+ */
 enum class AudioFormat(
     val ext: String,
 ) {
@@ -46,6 +52,7 @@ enum class AudioFormat(
     Au("au"),
 }
 
+/** The desktop's fifteen, in the desktop's order. JXL is listed but not offered: no libjxl encoder. */
 enum class ImageFormat(
     val ext: String,
 ) {
@@ -55,5 +62,13 @@ enum class ImageFormat(
     Bmp("bmp"),
     Tiff("tiff"),
     Gif("gif"),
+    Ico("ico"),
+    Tga("tga"),
+    Qoi("qoi"),
     Avif("avif"),
+    Jxl("jxl"),
+    Pcx("pcx"),
+    Ppm("ppm"),
+    Pgm("pgm"),
+    Pam("pam"),
 }

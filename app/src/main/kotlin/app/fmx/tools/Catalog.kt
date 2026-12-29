@@ -16,14 +16,21 @@ data class ToolGroup(
  * finished is never offered, and a tool that would leave a file out says so.
  */
 object Catalog {
-    /** The tools whose recipes match the PC's, and so can be used today. */
+    /**
+     * The tools that work today: every desktop format whose encoder the
+     * bundled FFmpeg has, and every simple tool with a recipe. Not ready:
+     * JPEG XL (no libjxl encoder in the bundled FFmpeg), MediaInfo (a
+     * screen, not a recipe) and Download (its own decision, not a recipe).
+     * APE is not a format here at all; see Formats.kt.
+     */
     val ready: Set<Tool> =
         setOf(
             Tool.Simple.Compress,
             Tool.Simple.Trim,
-            Tool.Simple.Split,
             Tool.Simple.Crop,
             Tool.Simple.Rotate,
+            Tool.Simple.AddSubtitles,
+            Tool.Simple.Split,
             Tool.Simple.Speed,
             Tool.Simple.RemoveAudio,
             Tool.Simple.Mux,
@@ -33,10 +40,10 @@ object Catalog {
             Tool.Simple.AudioMix,
             Tool.Simple.VideoMix,
             Tool.Simple.Delogo,
-            Tool.Simple.AddSubtitles,
             Tool.Simple.ExtractSubtitles,
             Tool.Simple.ExtractFrames,
             Tool.Simple.Volume,
+            Tool.Simple.EditTags,
             Tool.Simple.Normalize,
             Tool.Simple.Repair,
             Tool.Simple.Reverse,
@@ -49,43 +56,77 @@ object Catalog {
             Tool.Simple.Karaoke,
             Tool.Simple.ThumbnailSheet,
             Tool.Simple.WaveformVideo,
+            Tool.Simple.JoinImages,
+            Tool.Simple.RemoveImageMetadata,
         ) +
-            setOf(
-                Tool.ToVideo(VideoFormat.Mp4),
-                Tool.ToVideo(VideoFormat.Mp4Hevc),
-                Tool.ToVideo(VideoFormat.Mkv),
-                Tool.ToVideo(VideoFormat.Webm),
-                Tool.ToVideo(VideoFormat.Mov),
-                Tool.ToVideo(VideoFormat.Avi),
-                Tool.ToVideo(VideoFormat.Gif),
-                Tool.ToAudio(AudioFormat.Mp3),
-                Tool.ToAudio(AudioFormat.M4a),
-                Tool.ToAudio(AudioFormat.Wav),
-                Tool.ToAudio(AudioFormat.Flac),
-                Tool.ToAudio(AudioFormat.M4r),
-                // Pictures are Task 17: their recipe is written in Kotlin, not in
-                // FFmpeg, and until it exists a photo must not be offered a tool.
-            )
+            VideoFormat.entries.map { Tool.ToVideo(it) } +
+            AudioFormat.entries.map { Tool.ToAudio(it) } +
+            Device.entries.map { Tool.ToDevice(it) } +
+            ImageFormat.entries.filter { it != ImageFormat.Jxl }.map { Tool.ToImage(it) }
+
+    /**
+     * Recipes whose one required option has no row on the Options screen
+     * yet. Empty: Trim, Crop, Rotate and AddSubtitles joined [ready] with
+     * the desktop-parity recipes; their option rows are the UI slice.
+     */
+    val waitingForOptions: Set<Tool> = emptySet()
 
     /** How many files a tool needs before it can be offered at all. */
     fun needsFiles(tool: Tool): Int =
         when (tool) {
-            Tool.Simple.JoinVideo, Tool.Simple.JoinAudio, Tool.Simple.AudioMix, Tool.Simple.VideoMix -> 2
+            Tool.Simple.JoinVideo, Tool.Simple.JoinAudio, Tool.Simple.AudioMix,
+            Tool.Simple.VideoMix, Tool.Simple.Mux, Tool.Simple.JoinImages,
+            -> 2
+
             else -> 1
         }
 
-    /** The kinds of file a tool can take. */
+    /**
+     * The kinds of file a tool can take. Every tool is named: a photo is
+     * never offered a video or sound tool, and a song never a picture one.
+     */
     fun takes(tool: Tool): Set<FileKind> =
         when (tool) {
-            is Tool.ToVideo -> setOf(FileKind.Video)
-            is Tool.ToImage -> emptySet()
-            is Tool.ToAudio -> setOf(FileKind.Video, FileKind.Audio)
-            is Tool.ToDevice -> setOf(FileKind.Video)
-            Tool.Simple.Mux, Tool.Simple.VideoMix, Tool.Simple.AddSubtitles, Tool.Simple.Compress -> setOf(FileKind.Video)
-            Tool.Simple.JoinAudio, Tool.Simple.AudioMix -> setOf(FileKind.Audio)
-            Tool.Simple.WaveformVideo -> setOf(FileKind.Audio)
-            Tool.Simple.ExtractSubtitles, Tool.Simple.ExtractFrames -> setOf(FileKind.Video)
-            else -> setOf(FileKind.Video, FileKind.Audio, FileKind.Picture)
+            is Tool.ToVideo, is Tool.ToDevice -> {
+                setOf(FileKind.Video)
+            }
+
+            is Tool.ToAudio -> {
+                setOf(FileKind.Video, FileKind.Audio)
+            }
+
+            is Tool.ToImage -> {
+                setOf(FileKind.Picture)
+            }
+
+            is Tool.Simple -> {
+                when (tool) {
+                    Tool.Simple.JoinVideo, Tool.Simple.VideoMix, Tool.Simple.Compress,
+                    Tool.Simple.Crop, Tool.Simple.Rotate, Tool.Simple.RemoveAudio,
+                    Tool.Simple.Stabilize, Tool.Simple.Denoise, Tool.Simple.Sharpen,
+                    Tool.Simple.Delogo, Tool.Simple.AddSubtitles, Tool.Simple.ExtractSubtitles,
+                    Tool.Simple.ExtractFrames, Tool.Simple.ThumbnailSheet,
+                    -> setOf(FileKind.Video)
+
+                    Tool.Simple.JoinAudio, Tool.Simple.AudioMix, Tool.Simple.WaveformVideo,
+                    Tool.Simple.AudioDenoise, Tool.Simple.TrimSilence, Tool.Simple.Karaoke,
+                    Tool.Simple.EditTags,
+                    -> setOf(FileKind.Audio)
+
+                    Tool.Simple.Trim, Tool.Simple.Split, Tool.Simple.Speed, Tool.Simple.Volume,
+                    Tool.Simple.Normalize, Tool.Simple.Repair, Tool.Simple.Reverse,
+                    Tool.Simple.Fade, Tool.Simple.Mux,
+                    -> setOf(FileKind.Video, FileKind.Audio)
+
+                    Tool.Simple.Slideshow -> setOf(FileKind.Video, FileKind.Picture)
+
+                    Tool.Simple.JoinImages, Tool.Simple.RemoveImageMetadata -> setOf(FileKind.Picture)
+
+                    Tool.Simple.MediaInfo -> setOf(FileKind.Video, FileKind.Audio, FileKind.Picture)
+
+                    Tool.Simple.Download -> emptySet()
+                }
+            }
         }
 
     /** The order a person looks for: MP4, MP3, Smaller, then the rest. */
@@ -122,7 +163,13 @@ object Catalog {
     }
 
     /** The tools for more than one file: the joins and the mixes. */
-    fun joinsFor(kinds: List<FileKind>): List<Tool> = ready.filter { needsFiles(it) > 1 && skipped(it, kinds) == 0 }
+    fun joinsFor(kinds: List<FileKind>): List<Tool> =
+        ready.filter { tool ->
+            needsFiles(tool) > 1 &&
+                skipped(tool, kinds) == 0 &&
+                // Mux takes the picture of one file and the sound of another.
+                (tool != Tool.Simple.Mux || (FileKind.Video in kinds && FileKind.Audio in kinds))
+        }
 
     private fun titleOf(kind: FileKind): Int =
         when (kind) {

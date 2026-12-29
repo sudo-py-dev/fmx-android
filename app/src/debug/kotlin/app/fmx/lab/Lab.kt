@@ -59,24 +59,8 @@ class Lab(
         return "stopped after 3 s, ${countFfmpeg() - before} ffmpeg left running"
     }
 
-    suspend fun download(url: String): String {
-        val dir = File(work, "download").apply { mkdirs() }
-        val ran =
-            run(
-                programs.python.path,
-                programs.ytDlp.path,
-                "--js-runtimes",
-                "quickjs:" + programs.quickJs.path,
-                "--no-cache-dir",
-                "--ffmpeg-location",
-                programs.ffmpeg.path,
-                "-o",
-                File(dir, "%(title)s.%(ext)s").path,
-                url,
-            )
-        val files = dir.listFiles()?.size ?: 0
-        return if (ran.code == 0 && files > 0) "worked, $files files" else "failed: ${ran.error}"
-    }
+    suspend fun download(url: String): String =
+        "not in this build: no yt-dlp ships until the download task"
 
     private suspend fun run(vararg command: String): Ran {
         val lines = mutableListOf<String>()

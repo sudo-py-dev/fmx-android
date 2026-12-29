@@ -49,9 +49,9 @@ fun buildPlan(
     when (tool) {
         is Tool.ToVideo -> toVideo(tool.format, inputs, output, options, fontsDir)
         is Tool.ToAudio -> toAudio(tool.format, inputs, output, options)
+        is Tool.ToImage -> toImage(tool.format, inputs, output, options)
         is Tool.ToDevice -> toDevice(tool.device, withVideo(single(inputs)), output, options)
         is Tool.Simple -> simple(tool, inputs, output, options)
-        else -> throw PlanException(PlanError.UnsupportedTool)
     }
 
 private fun toVideo(

@@ -37,6 +37,9 @@ internal fun simple(
         Tool.Simple.Mux -> mux(inputs, output)
         Tool.Simple.JoinVideo, Tool.Simple.Slideshow, Tool.Simple.JoinAudio, Tool.Simple.AudioMix, Tool.Simple.VideoMix ->
             joins(tool, inputs, output, opts)
+        Tool.Simple.EditTags -> editTags(single(inputs), output, opts)
+        Tool.Simple.JoinImages -> joinImages(inputs, output, opts)
+        Tool.Simple.RemoveImageMetadata -> removeImageMetadata(inputs, output, opts)
         else -> effects(tool, single(inputs), output, opts)
     }
 

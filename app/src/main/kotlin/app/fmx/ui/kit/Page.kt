@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.fmx.ui.theme.Corners
 import app.fmx.ui.theme.LocalPalette
 import app.fmx.ui.theme.Sizes
@@ -37,10 +37,11 @@ fun Page(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val p = LocalPalette.current
-    Column(modifier = Modifier.fillMaxSize().background(p.panel)) {
+    Column(modifier = Modifier.fillMaxSize().background(p.panel), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier =
                 Modifier
+                    .widthIn(max = Sizes.maxContent)
                     .fillMaxWidth()
                     .padding(horizontal = Sizes.edge, vertical = Sizes.tight),
             verticalAlignment = Alignment.CenterVertically,
@@ -62,6 +63,7 @@ fun Page(
         Column(
             modifier =
                 Modifier
+                    .widthIn(max = Sizes.maxContent)
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Sizes.edge),
@@ -69,7 +71,17 @@ fun Page(
             content = content,
         )
         if (buttons != null) {
-            Column(modifier = Modifier.padding(Sizes.edge), content = { buttons() })
+            Column(
+                modifier =
+                    Modifier
+                        .widthIn(
+                            max = Sizes.maxContent,
+                        ).fillMaxWidth()
+                        .padding(horizontal = Sizes.edge, vertical = Sizes.gap),
+                content = {
+                    buttons()
+                },
+            )
         }
     }
 }
@@ -87,7 +99,7 @@ fun AppCard(
                 .fillMaxWidth()
                 .background(p.surface, RoundedCornerShape(Corners.card))
                 .border(Sizes.border, p.border, RoundedCornerShape(Corners.card))
-                .padding(16.dp),
+                .padding(Sizes.cardPadding),
         verticalArrangement = Arrangement.spacedBy(Sizes.tight),
         content = content,
     )

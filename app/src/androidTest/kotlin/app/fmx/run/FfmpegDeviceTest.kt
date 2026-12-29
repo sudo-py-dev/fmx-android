@@ -62,30 +62,13 @@ class FfmpegDeviceTest {
         }
 
     @Test
-    fun ytDlpSaysTheVersionWeBrought() =
-        runBlocking {
-            val ran = run(programs.python.path, programs.ytDlp.path, "--version")
-            assertEquals(ran.error, 0, ran.code)
-            assertTrue("wrong version: ${ran.lines}", ran.lines.contains("2026.12.12"))
-        }
-
-    @Test
-    fun anOldYtDlpIsReplacedAfterAnUpdate() =
-        runBlocking {
-            programs.ytDlp.parentFile?.mkdirs()
-            programs.ytDlp.writeText("not yt-dlp")
-            context
-                .getSharedPreferences("programs", Context.MODE_PRIVATE)
-                .edit()
-                .putLong("versionCode", 0L)
-                .commit()
-
-            Programs(context, Dispatchers.IO).prepare()
-
-            assertTrue("the old file stayed", !programs.ytDlp.readText().contains("not yt-dlp"))
-            val ran = run(programs.python.path, programs.ytDlp.path, "--version")
-            assertEquals(ran.error, 0, ran.code)
-        }
+    fun noDownloadProgramsShipInThisBuild() {
+        // Batch C: no download feature yet, so no yt-dlp/Python/QuickJS in the APK.
+        val native = File(context.applicationInfo.nativeLibraryDir)
+        val names = native.list()?.toList().orEmpty()
+        assertTrue("python shipped: $names", names.none { it.contains("python") })
+        assertTrue("quickjs shipped: $names", names.none { it.contains("qjs") })
+    }
 
     @Test
     fun everyEncoderIsThere() =

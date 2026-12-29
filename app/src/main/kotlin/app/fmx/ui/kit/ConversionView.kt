@@ -1,6 +1,11 @@
 package app.fmx.ui.kit
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +56,12 @@ fun ConversionView(
         label = "progress",
     )
     val fraction = if (isStill) target else shown
+    val sweep by rememberInfiniteTransition(label = "working").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = motion(Times.VALUE) * 3, easing = LinearEasing), RepeatMode.Restart),
+        label = "sweep",
+    )
     val percent = ConversionText.percent(progress)
     val sentence = ConversionText.sentence(from, to, progress)
     Column(
@@ -79,13 +91,24 @@ fun ConversionView(
                     .clip(RoundedCornerShape(Sizes.progress / 2))
                     .background(p.sunken),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(fraction)
-                        .height(Sizes.progress)
-                        .background(p.accent),
-            )
+            if (progress == null) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth(0.35f)
+                            .height(Sizes.progress)
+                            .background(p.accent)
+                            .graphicsLayer { translationX = sweep * size.width * 2f },
+                )
+            } else {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth(fraction)
+                            .height(Sizes.progress)
+                            .background(p.accent),
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),

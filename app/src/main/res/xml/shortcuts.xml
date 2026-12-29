@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="pick"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_pick"
+        android:shortcutLongLabel="@string/shortcut_pick">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="io.github.sudo_py_dev.fmx"
+            android:targetClass="app.fmx.MainActivity">
+            <extra android:name="app.fmx.SHORTCUT" android:value="pick" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_settings"
+        android:shortcutLongLabel="@string/shortcut_settings">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="io.github.sudo_py_dev.fmx"
+            android:targetClass="app.fmx.MainActivity">
+            <extra android:name="app.fmx.SHORTCUT" android:value="settings" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

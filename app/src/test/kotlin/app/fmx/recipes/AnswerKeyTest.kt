@@ -43,6 +43,9 @@ class AnswerKeyTest {
                 "WaveformVideo",
                 "JoinVideo",
                 "Slideshow",
+                "EditTags",
+                "JoinImages",
+                "RemoveImageMetadata",
                 "JoinAudio",
                 "AudioMix",
                 "VideoMix",
@@ -75,6 +78,12 @@ class AnswerKeyTest {
             }
         }
         println("ANSWER KEY: $right of ${cases.size} right")
+        // The exact count is the invariant, not the printout: an open tool
+        // regressing, or a finished one slipping, fails here. It moves only
+        // when a tool is finished on purpose. EditTags was the last open 3;
+        // MediaInfo and Download have no recipe and no key cases.
+        assertEquals("answer key right count", 252, right)
+        assertEquals("answer key case count", 252, cases.size)
 
         val brokenOutsideOpen = wrong.filter { name -> cases.first { "${it.name} (${it.toolName})" == name }.toolName !in open }
         assertTrue("wrong and not open: $brokenOutsideOpen", brokenOutsideOpen.isEmpty())

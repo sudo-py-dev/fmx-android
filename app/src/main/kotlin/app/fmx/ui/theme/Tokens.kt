@@ -31,9 +31,9 @@ data class Palette(
 
 val LightPalette =
     Palette(
-        accent = Color(0xFF3584E4),
-        accentHover = Color(0xFF4992E9),
-        accentPressed = Color(0xFF2A70C7),
+        accent = Color(0xFF2A70C7),
+        accentHover = Color(0xFF3584E4),
+        accentPressed = Color(0xFF1E5FB8),
         onAccent = Color(0xFFFFFFFF),
         panel = Color(0xFFFAFAFB),
         surface = Color(0xFFFFFFFF),
@@ -52,9 +52,9 @@ val LightPalette =
 
 val DarkPalette =
     Palette(
-        accent = Color(0xFF3584E4),
-        accentHover = Color(0xFF4992E9),
-        accentPressed = Color(0xFF2A70C7),
+        accent = Color(0xFF2A70C7),
+        accentHover = Color(0xFF3584E4),
+        accentPressed = Color(0xFF1E5FB8),
         onAccent = Color(0xFFFFFFFF),
         panel = Color(0xFF222226),
         surface = Color(0xFF36363A),
@@ -73,19 +73,19 @@ val DarkPalette =
 
 /** The tool colours of `art.rs`, so a tool keeps the colour it has on the desktop. */
 object Hue {
-    val blue = Color(0xFF3B82F6)
+    val blue = Color(0xFF2563EB)
     val indigo = Color(0xFF6366F1)
-    val violet = Color(0xFF8B5CF6)
-    val pink = Color(0xFFEC4899)
-    val rose = Color(0xFFF43F5E)
-    val red = Color(0xFFEF4444)
-    val orange = Color(0xFFF97316)
-    val amber = Color(0xFFF59E0B)
-    val green = Color(0xFF22C55E)
-    val emerald = Color(0xFF10B981)
-    val teal = Color(0xFF14B8A6)
-    val cyan = Color(0xFF06B6D4)
-    val sky = Color(0xFF0EA5E9)
+    val violet = Color(0xFF7C3AED)
+    val pink = Color(0xFFDB2777)
+    val rose = Color(0xFFE11D48)
+    val red = Color(0xFFDC2626)
+    val orange = Color(0xFFD97706)
+    val amber = Color(0xFFB45309)
+    val green = Color(0xFF15803D)
+    val emerald = Color(0xFF047857)
+    val teal = Color(0xFF0F766E)
+    val cyan = Color(0xFF0E7490)
+    val sky = Color(0xFF0369A1)
     val slate = Color(0xFF64748B)
 }
 
@@ -100,10 +100,15 @@ object Sizes {
     val border = 1.dp
     val progress = 8.dp
     val icon = 22.dp
+    val cardPadding = 16.dp
+    val rowPadding = 12.dp
+    val tilePadding = 14.dp
+    val maxContent = 640.dp
 }
 
 object Corners {
     val control = 6.dp
+    val tile = 10.dp
     val card = 12.dp
     val sheet = 14.dp
 }

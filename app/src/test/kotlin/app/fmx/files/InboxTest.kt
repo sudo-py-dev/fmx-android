@@ -142,6 +142,50 @@ class InboxTest {
         }
 
     @Test
+    fun aSizeTheProviderUnderstatedNeverPassesTheWhole() =
+        runBlocking {
+            val shares = mutableListOf<Float?>()
+            val result =
+                inbox(bytes(10_000)).copyIn(Picked(uri, "x.mp4", 100, "video/mp4"), "job8") {
+                    shares.add(it)
+                }
+            assertTrue(result is CopyResult.Copied)
+            assertTrue(shares.isNotEmpty())
+            assertTrue("share past the whole: $shares", shares.all { it == null || it <= 1f })
+            assertEquals(1f, shares.last())
+        }
+
+    @Test
+    fun aFileOverHalfTheFreeSpaceStillFits() =
+        runBlocking {
+            // 140 MB into 250 MB free with 100 MB kept back: it fits, even
+            // though written bytes were once counted against shrinking room.
+            room = 250L * 1024 * 1024
+            val size = 140L * 1024 * 1024
+            val shrinking =
+                object : InputStream() {
+                    var sent = 0L
+
+                    override fun read(): Int = throw UnsupportedOperationException()
+
+                    override fun read(
+                        b: ByteArray,
+                        off: Int,
+                        len: Int,
+                    ): Int {
+                        if (sent >= size) return -1
+                        val read = minOf(len.toLong(), size - sent).toInt()
+                        sent += read
+                        room -= read
+                        return read
+                    }
+                }
+            val result = inbox(shrinking).copyIn(Picked(uri, "big.mkv", size, "video/x-matroska"), "job9") { }
+            assertTrue("$result", result is CopyResult.Copied)
+            assertEquals(size, (result as CopyResult.Copied).file.length())
+        }
+
+    @Test
     fun clearingOneJobLeavesTheOthers() {
         File(folder.root, "a").mkdirs()
         File(folder.root, "b").mkdirs()

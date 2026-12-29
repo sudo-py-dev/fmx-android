@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.fmx.R
 import app.fmx.queue.Source
 import app.fmx.tools.Catalog
@@ -23,6 +22,10 @@ import app.fmx.tools.FileKind
 import app.fmx.tools.Tool
 import app.fmx.ui.home.toolName
 import app.fmx.ui.kit.AppCard
+import app.fmx.ui.kit.AudioIcon
+import app.fmx.ui.kit.FileIcon
+import app.fmx.ui.kit.ImageIcon
+import app.fmx.ui.kit.VideoIcon
 import app.fmx.ui.kit.Page
 import app.fmx.ui.kit.ToolTile
 import app.fmx.ui.theme.Corners
@@ -44,14 +47,31 @@ fun ChooseScreen(
     Page(title = R.string.choose_a_tool, onBack = onBack) {
         files.forEach { file ->
             AppCard {
-                Text(
-                    text = file.name,
-                    color = p.text,
-                    fontSize = Type.body,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(text = sizeText(file.size), color = p.textWeak, fontSize = Type.small)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Sizes.tight),
+                ) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.material3.LocalContentColor provides p.accent,
+                    ) {
+                        when (kindOf(file.mime)) {
+                            FileKind.Video -> VideoIcon()
+                            FileKind.Audio -> AudioIcon()
+                            FileKind.Picture -> ImageIcon()
+                            else -> FileIcon()
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = file.name,
+                            color = p.text,
+                            fontSize = Type.body,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(text = sizeText(file.size), color = p.textWeak, fontSize = Type.small)
+                    }
+                }
             }
         }
         if (groups.isEmpty() && joins.isEmpty()) {
@@ -81,7 +101,7 @@ private fun ToolRow(
                 .clip(RoundedCornerShape(Corners.card))
                 .background(p.surface)
                 .clickable(onClick = onClick)
-                .padding(12.dp),
+                .padding(Sizes.rowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Sizes.gap),
     ) {
@@ -90,6 +110,9 @@ private fun ToolRow(
             Text(text = toolName(tool), color = p.text, fontSize = Type.body, maxLines = 1)
             Text(text = stringResource(R.string.tap_to_choose), color = p.textWeak, fontSize = Type.small)
         }
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides p.textWeak,
+        ) { app.fmx.ui.settings.ChevronForward() }
     }
 }
 

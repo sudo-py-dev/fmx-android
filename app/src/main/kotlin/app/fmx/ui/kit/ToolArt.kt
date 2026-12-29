@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.fmx.R
 import app.fmx.tools.AudioFormat
+import app.fmx.tools.Device
 import app.fmx.tools.ImageFormat
 import app.fmx.tools.Tool
 import app.fmx.tools.VideoFormat
@@ -58,6 +59,16 @@ private const val SPARKLE = "\uE6A2"
 private const val FILM_STRIP = "\uE792"
 private const val VINYL = "\uECAC"
 private const val PIP = "\uE64C"
+private const val APPLE = "\uE516"
+private const val ANDROID = "\uE008"
+private const val TABLET = "\uE1E6"
+private const val GAME = "\uE26E"
+private const val TV = "\uE754"
+private const val YOUTUBE = "\uE4FC"
+private const val WHATSAPP = "\uE5D0"
+private const val FILE_TEXT = "\uE23A"
+private const val INFO = "\uE2CE"
+private const val DOWNLOAD_GLYPH = "\uE20C"
 
 /** What a tool looks like: the desktop's glyph and hue for that tool. */
 fun artOf(tool: Tool): Art =
@@ -105,6 +116,23 @@ fun artOf(tool: Tool): Art =
         Tool.Simple.Denoise, Tool.Simple.Sharpen, Tool.Simple.AudioDenoise -> Art(SLIDERS, Hue.slate)
         Tool.Simple.TrimSilence -> Art(WAVEFORM, Hue.slate)
         Tool.Simple.Karaoke -> Art(VINYL, Hue.pink)
+        Tool.Simple.EditTags -> Art(FILE_TEXT, Hue.violet)
+        Tool.Simple.JoinImages -> Art(STACK, Hue.green)
+        Tool.Simple.RemoveImageMetadata -> Art(ERASER, Hue.green)
+        Tool.Simple.MediaInfo -> Art(INFO, Hue.sky)
+        Tool.Simple.Download -> Art(DOWNLOAD_GLYPH, Hue.blue)
+        is Tool.ToDevice ->
+            when (tool.device) {
+                Device.Iphone -> Art(APPLE, Hue.slate)
+                Device.Ipad -> Art(TABLET, Hue.slate)
+                Device.AndroidPhone -> Art(ANDROID, Hue.green)
+                Device.AndroidTablet -> Art(TABLET, Hue.green)
+                Device.Psp, Device.PsVita -> Art(GAME, Hue.indigo)
+                Device.Xbox -> Art(GAME, Hue.emerald)
+                Device.SmartTv -> Art(TV, Hue.sky)
+                Device.Youtube -> Art(YOUTUBE, Hue.red)
+                Device.Whatsapp -> Art(WHATSAPP, Hue.green)
+            }
         else -> Art(WRENCH, Hue.slate)
     }
 

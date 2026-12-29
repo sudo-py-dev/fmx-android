@@ -1,6 +1,7 @@
 package app.fmx.files
 
 import android.content.ContentResolver
+import android.content.Intent
 import android.net.Uri
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
@@ -75,7 +76,15 @@ class Inbox(
                 val room = freeSpace() - KEEP_FREE
                 if (known > room) return@withContext CopyResult.NoSpace(known - room)
             }
-            val stream = open(picked.uri) ?: return@withContext CopyResult.Gone
+            takeGrant(picked.uri)
+            val stream =
+                try {
+                    open(picked.uri)
+                } catch (e: SecurityException) {
+                    null // why: a revoked grant is a gone file, not an unknown error
+                } catch (e: IOException) {
+                    null // why: the provider is gone or unreadable; same answer for the person
+                } ?: return@withContext CopyResult.Gone
             val name = safeName(picked.name, picked.mime)
             val target = freeTarget(jobId, name)
             val copied = stream.use { input -> write(input, target, known, onProgress) }
@@ -84,11 +93,15 @@ class Inbox(
                     target.delete()
                     CopyResult.NoSpace(1)
                 }
+
                 copied == 0L -> {
                     target.delete()
                     CopyResult.Empty
                 }
-                else -> CopyResult.Copied(target)
+
+                else -> {
+                    CopyResult.Copied(target)
+                }
             }
         }
 
@@ -103,6 +116,20 @@ class Inbox(
     }
 
     private fun open(uri: String): InputStream? = opener?.invoke(uri) ?: resolver?.openInputStream(Uri.parse(uri))
+
+    /**
+     * Keeps read access past this process where the picker offered it, so a
+     * waiting job or a retry can copy again after Android closed the app.
+     * The copy at receipt is what this job uses either way.
+     */
+    private fun takeGrant(uri: String) {
+        val resolver = resolver ?: return
+        try {
+            resolver.takePersistableUriPermission(Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            // why: this picker gave a one-time grant only; the copy below still works
+        }
+    }
 
     /** The next folder of this job, so two files with one name both arrive. */
     private fun freeTarget(
@@ -132,10 +159,16 @@ class Inbox(
                     coroutineContext.ensureActive()
                     val read = input.read(block)
                     if (read < 0) break
-                    if (written + read > freeSpace() - KEEP_FREE) return null
+                    // Free space already shrank by what was written; only
+                    // the next block is still to come out of it.
+                    if (freeSpace() - read < KEEP_FREE) return null
                     output.write(block, 0, read)
                     written += read
-                    onProgress(known?.takeIf { it > 0 }?.let { (written.toDouble() / it).toFloat() })
+                    // A provider may understate the size; the share still
+                    // stops at the whole file.
+                    onProgress(
+                        known?.takeIf { it > 0 }?.let { (written.toDouble() / it).toFloat().coerceIn(0f, 1f) },
+                    )
                 }
             }
         } catch (e: IOException) {

@@ -108,8 +108,8 @@ data class MediaToolOptions(
 @Serializable
 data class CollagePhotoEdit(
     val zoom: Float = 1f,
-    val x: Float = 0f,
-    val y: Float = 0f,
+    val x: Float = 0.5f,
+    val y: Float = 0.5f,
     val turns: Int = 0,
     val angle: Float = 0f,
 )

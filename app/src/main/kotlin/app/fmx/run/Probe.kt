@@ -15,6 +15,9 @@ import java.io.File
 
 private const val MAX_INFO_STREAMS = 64
 
+/** Probe output past this is tags nobody reads; it is not kept. */
+private const val MAX_PROBE_CHARS = 4 * 1024 * 1024
+
 /**
  * What FFprobe said about a file, or null when it said nothing usable.
  * A cover picture is not video, and a phone's turn swaps width and height.
@@ -54,7 +57,11 @@ fun parseProbe(json: String): MediaInfo? {
                     hasAudio = true
                     if (sampleRate == null) sampleRate = int(stream["sample_rate"])
                 }
-                "subtitle" -> hasSubtitles = true
+
+                "subtitle" -> {
+                    hasSubtitles = true
+                }
+
                 "video" -> {
                     if (!hasVideo && !flag(stream.path("disposition", "attached_pic"))) {
                         hasVideo = true
@@ -100,6 +107,7 @@ class Probe(
     suspend fun inspect(file: File): MediaInfo? {
         lastReason = ""
         val lines = mutableListOf<String>()
+        var kept = 0
         val result =
             withTimeoutOrNull(10_000) {
                 runner.run(
@@ -112,13 +120,22 @@ class Probe(
                         "json",
                         "-show_format",
                         "-show_streams",
-                        "-show_chapters",
                         "-max_alloc",
                         "67108864",
-                        file.path,
+                        // A crafted playlist must not make the probe reach
+                        // the network or another file: local files only,
+                        // the same guard the conversion inputs carry.
+                        "-protocol_whitelist",
+                        "file,pipe",
+                        "file:" + file.path,
                     ),
                     programs.environment,
-                ) { lines.add(it) }
+                ) { line ->
+                    if (kept < MAX_PROBE_CHARS) {
+                        lines.add(line)
+                        kept += line.length
+                    }
+                }
             } ?: return null
         if (result.exitCode != 0) {
             lastReason = "ffprobe exit ${result.exitCode}: ${result.errorTail.takeLast(400)}".trim()

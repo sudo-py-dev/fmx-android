@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+
 class CatalogTest {
     private fun firstTools(kinds: List<FileKind>): List<Tool> = Catalog.toolsFor(kinds).firstOrNull()?.tools ?: emptyList()
 
@@ -27,11 +28,66 @@ class CatalogTest {
     }
 
     @Test
-    fun aPhotoOffersJpgPngAndWebp() {
+    fun aPhotoIsOfferedNoVideoOrSoundTool() {
         val offered = Catalog.toolsFor(listOf(FileKind.Picture)).flatMap { it.tools }
-        assertTrue(offered.contains(Tool.ToImage(ImageFormat.Jpeg)))
+        assertTrue(offered.contains(Tool.Simple.Slideshow))
         assertTrue(offered.contains(Tool.ToImage(ImageFormat.Png)))
-        assertTrue(offered.contains(Tool.ToImage(ImageFormat.Webp)))
+        assertTrue(offered.contains(Tool.Simple.RemoveImageMetadata))
+        // JPEG XL has no encoder in the bundled FFmpeg, so it is not offered.
+        assertFalse(offered.contains(Tool.ToImage(ImageFormat.Jxl)))
+        assertFalse(offered.any { it is Tool.ToVideo || it is Tool.ToAudio })
+        assertTrue(offered.all { FileKind.Picture in Catalog.takes(it) })
+        // Joining pictures needs two of them, so it is a join, not a tool.
+        assertFalse(offered.contains(Tool.Simple.JoinImages))
+        assertTrue(Catalog.joinsFor(listOf(FileKind.Picture, FileKind.Picture)).contains(Tool.Simple.JoinImages))
+    }
+
+    @Test
+    fun aSongIsOfferedNoPictureOrVideoOnlyTool() {
+        val offered = Catalog.toolsFor(listOf(FileKind.Audio)).flatMap { it.tools }
+        listOf(
+            Tool.Simple.Crop,
+            Tool.Simple.Rotate,
+            Tool.Simple.Compress,
+            Tool.Simple.ThumbnailSheet,
+            Tool.Simple.ExtractFrames,
+            Tool.Simple.ExtractSubtitles,
+            Tool.Simple.RemoveAudio,
+            Tool.Simple.Stabilize,
+        ).forEach { assertFalse("$it for a song", offered.contains(it)) }
+        assertTrue(offered.all { FileKind.Audio in Catalog.takes(it) })
+    }
+
+    @Test
+    fun aVideoIsOfferedNoSoundOnlyTool() {
+        val offered = Catalog.toolsFor(listOf(FileKind.Video)).flatMap { it.tools }
+        listOf(
+            Tool.Simple.WaveformVideo,
+            Tool.Simple.AudioDenoise,
+            Tool.Simple.TrimSilence,
+            Tool.Simple.Karaoke,
+        ).forEach { assertFalse("$it for a video", offered.contains(it)) }
+        assertTrue(offered.all { FileKind.Video in Catalog.takes(it) })
+    }
+
+    @Test
+    fun aToolWhoseOptionCannotBeSetIsNotOffered() {
+        // Nothing waits for an option row any more: Trim, Crop, Rotate and
+        // AddSubtitles are ready, and their rows are the UI slice.
+        assertTrue(Catalog.waitingForOptions.isEmpty())
+        val offered = Catalog.toolsFor(listOf(FileKind.Video)).flatMap { it.tools }
+        assertTrue(offered.contains(Tool.Simple.Trim))
+        assertTrue(offered.contains(Tool.Simple.Crop))
+        assertTrue(offered.contains(Tool.Simple.Rotate))
+        assertTrue(offered.contains(Tool.Simple.AddSubtitles))
+    }
+
+    @Test
+    fun muxNeedsAVideoAndASong() {
+        assertEquals(2, Catalog.needsFiles(Tool.Simple.Mux))
+        assertTrue(Catalog.joinsFor(listOf(FileKind.Video, FileKind.Audio)).contains(Tool.Simple.Mux))
+        assertFalse(Catalog.joinsFor(listOf(FileKind.Video, FileKind.Video)).contains(Tool.Simple.Mux))
+        assertFalse(Catalog.toolsFor(listOf(FileKind.Video)).flatMap { it.tools }.contains(Tool.Simple.Mux))
     }
 
     @Test
@@ -53,7 +109,9 @@ class CatalogTest {
     @Test
     fun aToolThatIsNotReadyIsNeverShown() {
         val offered = Catalog.toolsFor(listOf(FileKind.Video, FileKind.Audio, FileKind.Picture)).flatMap { it.tools }
-        assertFalse(offered.contains(Tool.Simple.EditTags))
+        assertTrue(offered.contains(Tool.Simple.EditTags))
+        assertFalse(offered.contains(Tool.Simple.Download))
+        assertFalse(offered.contains(Tool.Simple.MediaInfo))
         assertTrue(offered.all { it in Catalog.ready })
     }
 }

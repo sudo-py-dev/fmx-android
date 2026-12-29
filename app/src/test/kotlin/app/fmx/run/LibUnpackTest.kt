@@ -51,6 +51,54 @@ class LibUnpackTest {
     }
 
     @Test
+    fun aHalfUnpackIsDoneAgainAndAWholeOneIsLeftAlone() {
+        val dir = Files.createTempDirectory("libs").toFile()
+        val zip = File(dir, "libffmpeg.zip")
+        zipWithLibs(zip)
+        val out = File(dir, "out")
+        // A death mid-unpack: one library there, no marker, links missing.
+        out.mkdirs()
+        File(out, "libavdevice.so.61.3.100").writeBytes(byteArrayOf(1, 2, 3))
+
+        assertTrue(LibUnpack.ensure(zip, out))
+        val link = File(out, "libavdevice.so.61")
+        assertEquals("ELF", String(link.readBytes().copyOfRange(1, 4)))
+        assertTrue("no half folder left", !File(dir, "out.unpacking").exists())
+
+        // The same zip again: nothing is unpacked over the whole folder.
+        val marker = File(out, ".fmx-libs-version")
+        val stamp = marker.readText()
+        val touched = File(out, "libavdevice.so.61.3.100").lastModified()
+        assertTrue(LibUnpack.ensure(zip, out))
+        assertEquals(stamp, marker.readText())
+        assertEquals(touched, File(out, "libavdevice.so.61.3.100").lastModified())
+    }
+
+    @Test
+    fun librariesFromAnOlderZipAreReplaced() {
+        val dir = Files.createTempDirectory("libs").toFile()
+        val zip = File(dir, "libffmpeg.zip")
+        zipWithLibs(zip)
+        val out = File(dir, "out")
+        assertTrue(LibUnpack.ensure(zip, out))
+        File(out, "libstale.so.1").writeBytes(byteArrayOf(9))
+
+        // A new app ships a different zip under the same name.
+        ZipOutputStream(zip.outputStream()).use { newer ->
+            newer.putNextEntry(ZipEntry("usr/lib/libavdevice.so.62.1.100"))
+            newer.write(byteArrayOf(0x7F, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte()) + ByteArray(64))
+            newer.closeEntry()
+            newer.putNextEntry(ZipEntry("usr/lib/libavdevice.so.62"))
+            newer.write("libavdevice.so.62.1.100".toByteArray())
+            newer.closeEntry()
+        }
+        assertTrue(LibUnpack.ensure(zip, out))
+        assertTrue(File(out, "libavdevice.so.62").exists())
+        assertTrue("stale library gone", !File(out, "libstale.so.1").exists())
+        assertTrue("old soname gone", !File(out, "libavdevice.so.61").exists())
+    }
+
+    @Test
     fun aZipThatIsNotThereChangesNothing() {
         val dir = Files.createTempDirectory("libs").toFile()
         LibUnpack.unpack(File(dir, "missing.zip"), File(dir, "out"))

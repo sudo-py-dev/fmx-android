@@ -5,7 +5,11 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import app.fmx.ui.settings.SettingsStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -26,7 +30,14 @@ class ResultStore(
     ): Uri =
         withContext(io) {
             if (folder != null) {
-                runCatching { saveToFolder(file, kind, folder) }.getOrNull()?.let { return@withContext it }
+                try {
+                    return@withContext saveToFolder(file, kind, folder)
+                } catch (e: CancellationException) {
+                    throw e // why: a stop is a stop, never a quiet save somewhere else
+                } catch (e: Exception) {
+                    // why: the chosen folder refused; MediaStore is the place
+                    // the person can still find the file
+                }
             }
             saveToMediaStore(file, kind)
         }
@@ -39,13 +50,16 @@ class ResultStore(
             Kind.Download -> MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         }
 
-    private fun relativePath(kind: Kind): String =
-        when (kind) {
+    private fun relativePath(kind: Kind): String {
+        // The person's Settings choice wins: everything in Download/FMX.
+        if (SettingsStore.output(context) == "downloads") return "${Environment.DIRECTORY_DOWNLOADS}/FMX"
+        return when (kind) {
             Kind.Video -> "${Environment.DIRECTORY_MOVIES}/FMX"
             Kind.Audio -> "${Environment.DIRECTORY_MUSIC}/FMX"
             Kind.Picture -> "${Environment.DIRECTORY_PICTURES}/FMX"
             Kind.Download -> "${Environment.DIRECTORY_DOWNLOADS}/FMX"
         }
+    }
 
     private fun mime(
         kind: Kind,
@@ -60,13 +74,13 @@ class ResultStore(
             }
         val ending = name.substringAfterLast('.', "").lowercase()
         val known =
-            android.webkit.MimeTypeMap
+            EXTRA_MIME[ending] ?: android.webkit.MimeTypeMap
                 .getSingleton()
                 .getMimeTypeFromExtension(ending)
         return known ?: "$type/octet-stream"
     }
 
-    private fun saveToMediaStore(
+    private suspend fun saveToMediaStore(
         file: File,
         kind: Kind,
     ): Uri {
@@ -82,11 +96,12 @@ class ResultStore(
             resolver.insert(collection(kind), values)
                 ?: throw IllegalStateException("Android took no place for ${file.name}")
         try {
-            resolver.openOutputStream(target)?.use { output ->
-                file.inputStream().use { input -> input.copyTo(output) }
-            } ?: throw IllegalStateException("Android gave no place to write ${file.name}")
+            resolver.openOutputStream(target)?.use { output -> copyWhole(file, output) }
+                ?: throw IllegalStateException("Android gave no place to write ${file.name}")
             val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-            resolver.update(target, done, null, null)
+            if (resolver.update(target, done, null, null) == 0) {
+                throw IllegalStateException("Android kept ${file.name} invisible")
+            }
             return target
         } catch (e: Throwable) {
             runCatching { resolver.delete(target, null, null) }
@@ -94,7 +109,7 @@ class ResultStore(
         }
     }
 
-    private fun saveToFolder(
+    private suspend fun saveToFolder(
         file: File,
         kind: Kind,
         folder: Uri,
@@ -108,13 +123,42 @@ class ResultStore(
                 file.name,
             ) ?: throw IllegalStateException("the chosen folder made no document")
         try {
-            resolver.openOutputStream(document)?.use { output ->
-                file.inputStream().use { input -> input.copyTo(output) }
-            } ?: throw IllegalStateException("the chosen folder gave no place to write")
+            resolver.openOutputStream(document)?.use { output -> copyWhole(file, output) }
+                ?: throw IllegalStateException("the chosen folder gave no place to write")
             return document
         } catch (e: Throwable) {
             runCatching { android.provider.DocumentsContract.deleteDocument(resolver, document) }
             throw e // why: nothing half-written stays in the person's folder
         }
+    }
+
+    /** Copies in blocks a stop can interrupt, instead of one long copyTo. */
+    private suspend fun copyWhole(
+        file: File,
+        output: java.io.OutputStream,
+    ) {
+        file.inputStream().use { input ->
+            val block = ByteArray(BLOCK)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val read = input.read(block)
+                if (read < 0) break
+                output.write(block, 0, read)
+            }
+        }
+    }
+
+    private companion object {
+        const val BLOCK = 256 * 1024
+
+        /** Endings Android's map misses or names too loosely for a gallery. */
+        val EXTRA_MIME =
+            mapOf(
+                "srt" to "application/x-subrip",
+                "mkv" to "video/x-matroska",
+                "opus" to "audio/opus",
+                "m4r" to "audio/mp4",
+                "flac" to "audio/flac",
+            )
     }
 }

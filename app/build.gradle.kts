@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.sudo_py_dev.fmx"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 7
+        versionName = "0.0.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -36,7 +36,9 @@ android {
             }
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             ndk {
                 abiFilters += listOf("arm64-v8a")
             }
@@ -44,6 +46,9 @@ android {
     }
 
     packaging {
+        resources {
+            excludes += setOf("META-INF/kotlin-project-structure-metadata.json", "commonMain/**", "nativeMain/**", "webMain/**", "*/default/**", "META-INF/kotlin/**", "META-INF/**/LICENSE*")
+        }
         jniLibs {
             useLegacyPackaging = true
         }
@@ -91,11 +96,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.datastore:datastore-preferences:1.3.0")
-    implementation("androidx.exifinterface:exifinterface:1.4.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
-    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
